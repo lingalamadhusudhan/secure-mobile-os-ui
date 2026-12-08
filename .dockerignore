@@ -1,6 +1,7 @@
+@'
 .git
 .gitignore
 Dockerfile
 Jenkinsfile
-nginx.conf
 README.md
+'@ | Set-Content -Encoding UTF8 .dockerignore
