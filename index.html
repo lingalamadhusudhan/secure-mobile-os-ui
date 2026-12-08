@@ -7,13 +7,19 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="phone">
+  <div class="phone" id="phoneShell">
     <div class="wallpaper"></div>
+    <div id="flashlightOverlay" class="flashlight-overlay hidden">
+      <div class="flashlight-banner">
+        <span>🔦 Flashlight Active</span>
+        <button onclick="toggleFlashlight(false)">Turn Off</button>
+      </div>
+    </div>
 
     <div id="bootScreen" class="screen active center-screen">
       <div class="boot-logo">🔐</div>
       <h1>Secure OS</h1>
-      <p>Secure boot in progress...</p>
+      <p>Kernel v2.0 • Encrypted boot...</p>
       <div class="boot-bar">
         <div id="bootProgress"></div>
       </div>
@@ -22,7 +28,7 @@
     <div class="status-bar">
       <span id="timeNow">09:41</span>
       <div class="status-right">
-        <span>📶 WiFi</span>
+        <span id="networkStatus">📶 WiFi</span>
         <div class="battery">
           <div id="batteryFill"></div>
         </div>
@@ -42,7 +48,7 @@
       <div class="setting-row">
         <span>📶 WiFi</span>
         <label class="switch">
-          <input type="checkbox" checked />
+          <input type="checkbox" id="ccWifi" checked onchange="syncNetworkStatus()" />
           <span class="slider"></span>
         </label>
       </div>
@@ -58,7 +64,7 @@
       <div class="setting-row">
         <span>✈ Airplane Mode</span>
         <label class="switch">
-          <input type="checkbox" />
+          <input type="checkbox" id="ccAirplane" onchange="syncNetworkStatus()" />
           <span class="slider"></span>
         </label>
       </div>
@@ -66,19 +72,19 @@
       <div class="setting-row">
         <span>🔦 Flashlight</span>
         <label class="switch">
-          <input type="checkbox" />
+          <input type="checkbox" id="ccFlashlight" onchange="toggleFlashlight(this.checked)" />
           <span class="slider"></span>
         </label>
       </div>
 
       <div class="slider-box">
-        <label>☀ Brightness</label>
-        <input type="range" min="20" max="100" value="70" />
+        <label>☀ Brightness: <span id="brightnessVal">100%</span></label>
+        <input type="range" min="40" max="120" value="100" oninput="setBrightness(this.value)" />
       </div>
 
       <div class="slider-box">
-        <label>🔊 Volume</label>
-        <input type="range" min="0" max="100" value="60" />
+        <label>🔊 Volume: <span id="volumeVal">60%</span></label>
+        <input type="range" min="0" max="100" value="60" oninput="document.getElementById('volumeVal').textContent = this.value + '%'" />
       </div>
 
       <button onclick="toggleControlCenter()">Close</button>
@@ -97,14 +103,14 @@
     <div id="appDrawer" class="panel hidden">
       <h3>App Drawer</h3>
       <div class="drawer-grid">
-        <div class="app-card" onclick="showScreen('cameraScreen')">📷<span>Camera</span></div>
-        <div class="app-card" onclick="showScreen('galleryScreen')">🖼<span>Gallery</span></div>
-        <div class="app-card" onclick="showScreen('filesScreen')">📁<span>Files</span></div>
-        <div class="app-card" onclick="showScreen('notesScreen')">📝<span>Notes</span></div>
-        <div class="app-card" onclick="showScreen('terminalScreen')">💻<span>Terminal</span></div>
-        <div class="app-card" onclick="showScreen('smsScreen')">📩<span>SMS</span></div>
-        <div class="app-card" onclick="showScreen('faceUnlockScreen')">🙂<span>Face Unlock</span></div>
-        <div class="app-card" onclick="showScreen('securityScreen')">🔐<span>Security</span></div>
+        <div class="app-card" onclick="openApp('cameraScreen')">📷<span>Camera</span></div>
+        <div class="app-card" onclick="openApp('galleryScreen')">🖼<span>Gallery</span></div>
+        <div class="app-card" onclick="openApp('filesScreen')">📁<span>Files</span></div>
+        <div class="app-card" onclick="openApp('notesScreen')">📝<span>Notes</span></div>
+        <div class="app-card" onclick="openApp('terminalScreen')">💻<span>Terminal</span></div>
+        <div class="app-card" onclick="openApp('smsScreen')">📩<span>SMS</span></div>
+        <div class="app-card" onclick="openApp('faceUnlockScreen')">🙂<span>Face Unlock</span></div>
+        <div class="app-card" onclick="openApp('securityScreen')">🔐<span>Security</span></div>
       </div>
       <button onclick="toggleAppDrawer()">Close</button>
     </div>
@@ -142,7 +148,7 @@
       </div>
 
       <div class="fingerprint">🫆 Fingerprint Ready</div>
-      <p class="forgot-text">Forgot PIN?</p>
+      <p class="forgot-text">Default PIN: 1234 • Duress: 9999</p>
       <p id="message"></p>
     </div>
 
@@ -172,46 +178,68 @@
     </div>
 
     <div id="smsScreen" class="screen">
-      <h2>Incoming SMS</h2>
-      <div class="security-card">
-        <p><b>Sender:</b> Alex</p>
-        <p><b>Time:</b> 10:12 AM</p>
-        <p><b>Message:</b> Your secure mobile UI build completed successfully.</p>
+      <h2>Encrypted SMS</h2>
+      <div id="smsThread" class="sms-thread">
+        <div class="security-card">
+          <p><b>Sender:</b> Alex <span id="smsVerifiedBadge" class="badge">Unverified</span></p>
+          <p><b>Time:</b> 10:12 AM</p>
+          <p><b>Message:</b> Your secure mobile UI build completed successfully.</p>
+        </div>
       </div>
-      <button>Reply</button>
-      <button class="secondary-main">Mark as Secure</button>
+      <div class="input-row">
+        <input type="text" id="smsInput" placeholder="Write encrypted reply..." onkeydown="if(event.key==='Enter') sendSmsReply()" />
+        <button onclick="sendSmsReply()">Send</button>
+      </div>
+      <button class="secondary-main" onclick="toggleSmsVerified()">Toggle Verified Signature</button>
       <button onclick="showScreen('homeScreen')">⬅ Back</button>
     </div>
 
     <div id="cameraScreen" class="screen">
       <h2>Camera</h2>
-      <p>Front Camera: Ready</p>
-      <p>Rear Camera: Active</p>
+      <div class="security-card">
+        <p><b>Front Camera:</b> Ready (Sandboxed)</p>
+        <p><b>Rear Camera:</b> Active • Metadata Stripping ON</p>
+      </div>
       <button onclick="showScreen('homeScreen')">⬅ Back</button>
     </div>
 
     <div id="galleryScreen" class="screen">
       <h2>Gallery</h2>
-      <p>Photos are protected in secure mode.</p>
+      <div class="security-card">
+        <p>Vault Status: AES-256 Locked</p>
+        <p>3 encrypted screenshots stored locally.</p>
+      </div>
       <button onclick="showScreen('homeScreen')">⬅ Back</button>
     </div>
 
     <div id="filesScreen" class="screen">
       <h2>Files</h2>
-      <p>Encrypted Files: 12</p>
-      <p>Recent File: notes.txt</p>
+      <div class="security-card">
+        <p><b>Encrypted Files:</b> 12</p>
+        <p><b>Recent File:</b> notes.vault</p>
+      </div>
       <button onclick="showScreen('homeScreen')">⬅ Back</button>
     </div>
 
     <div id="notesScreen" class="screen">
       <h2>Secure Notes</h2>
-      <p>Private notes are locked and sandboxed.</p>
+      <p class="hint-text">Stored locally. Wiped automatically on Duress PIN.</p>
+      <textarea id="noteEditor" rows="5" placeholder="Type confidential note..."></textarea>
+      <button onclick="saveSecureNote()">Encrypt & Save Note</button>
+      <button class="secondary-main" onclick="toggleCipherPreview()">View Ciphertext / Plaintext</button>
+      <p id="noteStatus" class="status-msg"></p>
       <button onclick="showScreen('homeScreen')">⬅ Back</button>
     </div>
 
     <div id="terminalScreen" class="screen">
-      <h2>Terminal</h2>
-      <p>Secure shell demo enabled.</p>
+      <h2>Secure Terminal</h2>
+      <div id="terminalOutput" class="terminal-box">
+        <div>SecureOS v2.0 Shell (type <b>help</b>)</div>
+      </div>
+      <div class="terminal-input-row">
+        <span>$</span>
+        <input type="text" id="terminalInput" placeholder="help, status, whoami, clear..." onkeydown="if(event.key==='Enter') runTerminalCmd()" />
+      </div>
       <button onclick="showScreen('homeScreen')">⬅ Back</button>
     </div>
 
@@ -220,29 +248,22 @@
 
       <div class="setting-row">
         <span>🌙 Dark / Light Mode</span>
-        <button onclick="toggleTheme()">Toggle</button>
+        <button class="inline-btn" onclick="toggleTheme()">Toggle</button>
+      </div>
+
+      <div class="security-card">
+        <label for="newPinInput"><b>🔑 Change Unlock PIN (4 digits)</b></label>
+        <div class="input-row">
+          <input type="password" id="newPinInput" maxlength="4" placeholder="New 4-digit PIN" />
+          <button onclick="updateUserPin()">Save</button>
+        </div>
+        <p id="pinChangeMsg" class="status-msg"></p>
       </div>
 
       <div class="setting-row">
         <span>🔊 Sound</span>
         <label class="switch">
           <input type="checkbox" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="setting-row">
-        <span>📶 WiFi</span>
-        <label class="switch">
-          <input type="checkbox" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="setting-row">
-        <span>✈ Airplane Mode</span>
-        <label class="switch">
-          <input type="checkbox" />
           <span class="slider"></span>
         </label>
       </div>
@@ -255,7 +276,7 @@
 
       <div class="security-card">
         <h3>Privacy Status</h3>
-        <p>Protection Level: High</p>
+        <p>Protection Level: <b>High (Sandboxed)</b></p>
       </div>
 
       <div class="security-card">
@@ -288,7 +309,7 @@
 
       <div class="security-card">
         <h3>Duress Mode</h3>
-        <p>Duress PIN demo: Enabled</p>
+        <p>Duress PIN (9999): <b>Active</b> — clears local vault on entry.</p>
       </div>
 
       <button onclick="lockDevice()">Activate Lock</button>
@@ -296,9 +317,9 @@
     </div>
 
     <div id="wipeScreen" class="screen center-screen">
-      <h2>Emergency Action Triggered</h2>
+      <h2>⚠ Emergency Wipe Executed</h2>
       <p>Duress PIN accepted.</p>
-      <p>Demo data cleared. Returning to setup state.</p>
+      <p>Local encrypted notes and custom settings cleared.</p>
       <button onclick="resetDemo()">Restart Demo</button>
     </div>
   </div>
