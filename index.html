@@ -3,327 +3,606 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Secure Mobile OS UI</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Graphene Limitations & CMOS Integration Explorer</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      line-height: 1.6;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      color: #38bdf8;
+    }
+
+    header p {
+      color: #94a3b8;
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 10px;
+    }
+
+    .tab-btn {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active,
+    .tab-btn:hover {
+      background: #0284c7;
+      color: #fff;
+      border-color: #38bdf8;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 14px;
+      padding: 22px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: #38bdf8;
+    }
+
+    .card-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      margin-bottom: 10px;
+    }
+
+    .card h2 {
+      font-size: 1.2rem;
+      margin-bottom: 12px;
+      color: #f1f5f9;
+    }
+
+    .detail-block {
+      margin-bottom: 10px;
+      font-size: 0.92rem;
+      color: #cbd5e1;
+    }
+
+    .detail-block strong {
+      color: #93c5fd;
+    }
+
+    .solution-box {
+      background: rgba(16, 185, 129, 0.1);
+      border-left: 3px solid #10b981;
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin-top: 12px;
+      font-size: 0.9rem;
+    }
+
+    .solution-box strong {
+      color: #34d399;
+    }
+
+    .benefit-tag {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: #a7f3d0;
+      background: rgba(6, 78, 59, 0.6);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    /* Interactive Simulator */
+    .sim-panel {
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 768px) {
+      .sim-panel {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .control-group {
+      margin-bottom: 18px;
+    }
+
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+    }
+
+    input[type="range"],
+    select {
+      width: 100%;
+      padding: 8px;
+      border-radius: 8px;
+      background: #1e293b;
+      color: white;
+      border: 1px solid #475569;
+    }
+
+    .meter-card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .meter-bar {
+      width: 100%;
+      height: 12px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+
+    /* Table View */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #111827;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid #1f2937;
+      font-size: 0.92rem;
+    }
+
+    th {
+      background: #1e293b;
+      color: #38bdf8;
+    }
+
+    /* Quiz View */
+    .quiz-card {
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 24px;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    .quiz-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-top: 10px;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    .quiz-option:hover {
+      border-color: #38bdf8;
+    }
+
+    .quiz-option.correct {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: #10b981;
+    }
+
+    .quiz-option.wrong {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: #ef4444;
+    }
+  </style>
 </head>
 <body>
-  <div class="phone" id="phoneShell">
-    <div class="wallpaper"></div>
-    <div id="flashlightOverlay" class="flashlight-overlay hidden">
-      <div class="flashlight-banner">
-        <span>🔦 Flashlight Active</span>
-        <button onclick="toggleFlashlight(false)">Turn Off</button>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Limitations of Graphene in Electronics</h1>
+        <p>Interactive Study & Compact Simulation Explorer (CMOS Integration Notes)</p>
       </div>
-    </div>
-
-    <div id="bootScreen" class="screen active center-screen">
-      <div class="boot-logo">🔐</div>
-      <h1>Secure OS</h1>
-      <p>Kernel v2.0 • Encrypted boot...</p>
-      <div class="boot-bar">
-        <div id="bootProgress"></div>
+      <div class="mode-tabs">
+        <button class="tab-btn active" onclick="switchTab('cardsView', this)">Concept Cards</button>
+        <button class="tab-btn" onclick="switchTab('simView', this)">Process Simulator</button>
+        <button class="tab-btn" onclick="switchTab('tableView', this)">Revision Table</button>
+        <button class="tab-btn" onclick="switchTab('quizView', this)">Self-Check Quiz</button>
       </div>
-    </div>
+    </header>
 
-    <div class="status-bar">
-      <span id="timeNow">09:41</span>
-      <div class="status-right">
-        <span id="networkStatus">📶 WiFi</span>
-        <div class="battery">
-          <div id="batteryFill"></div>
-        </div>
-        <span id="batteryText">86%</span>
-      </div>
-    </div>
-
-    <div class="top-actions">
-      <button class="mini-btn" onclick="toggleNotifications()">🔔 Notifications</button>
-      <button class="mini-btn" onclick="toggleControlCenter()">🎛 Control Center</button>
-      <button class="mini-btn" onclick="toggleAppDrawer()">⬆ Apps</button>
-    </div>
-
-    <div id="controlCenter" class="panel hidden">
-      <h3>Control Center</h3>
-
-      <div class="setting-row">
-        <span>📶 WiFi</span>
-        <label class="switch">
-          <input type="checkbox" id="ccWifi" checked onchange="syncNetworkStatus()" />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="setting-row">
-        <span>🟦 Bluetooth</span>
-        <label class="switch">
-          <input type="checkbox" />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="setting-row">
-        <span>✈ Airplane Mode</span>
-        <label class="switch">
-          <input type="checkbox" id="ccAirplane" onchange="syncNetworkStatus()" />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="setting-row">
-        <span>🔦 Flashlight</span>
-        <label class="switch">
-          <input type="checkbox" id="ccFlashlight" onchange="toggleFlashlight(this.checked)" />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="slider-box">
-        <label>☀ Brightness: <span id="brightnessVal">100%</span></label>
-        <input type="range" min="40" max="120" value="100" oninput="setBrightness(this.value)" />
-      </div>
-
-      <div class="slider-box">
-        <label>🔊 Volume: <span id="volumeVal">60%</span></label>
-        <input type="range" min="0" max="100" value="60" oninput="document.getElementById('volumeVal').textContent = this.value + '%'" />
-      </div>
-
-      <button onclick="toggleControlCenter()">Close</button>
-    </div>
-
-    <div id="notificationPanel" class="panel hidden">
-      <h3>Notification Center</h3>
-      <div class="notification" onclick="openSmsScreen()">
-        📩 Secure SMS from Alex — Tap to open
-      </div>
-      <div class="notification">🔔 Security scan completed</div>
-      <div class="notification">⚠ Camera permission updated</div>
-      <button onclick="toggleNotifications()">Close</button>
-    </div>
-
-    <div id="appDrawer" class="panel hidden">
-      <h3>App Drawer</h3>
-      <div class="drawer-grid">
-        <div class="app-card" onclick="openApp('cameraScreen')">📷<span>Camera</span></div>
-        <div class="app-card" onclick="openApp('galleryScreen')">🖼<span>Gallery</span></div>
-        <div class="app-card" onclick="openApp('filesScreen')">📁<span>Files</span></div>
-        <div class="app-card" onclick="openApp('notesScreen')">📝<span>Notes</span></div>
-        <div class="app-card" onclick="openApp('terminalScreen')">💻<span>Terminal</span></div>
-        <div class="app-card" onclick="openApp('smsScreen')">📩<span>SMS</span></div>
-        <div class="app-card" onclick="openApp('faceUnlockScreen')">🙂<span>Face Unlock</span></div>
-        <div class="app-card" onclick="openApp('securityScreen')">🔐<span>Security</span></div>
-      </div>
-      <button onclick="toggleAppDrawer()">Close</button>
-    </div>
-
-    <div id="lockScreen" class="screen center-screen">
-      <div class="lock-icon">🔒</div>
-      <h1>Secure OS</h1>
-      <p id="lockDate">Wednesday, 22 April</p>
-      <h2 id="lockClock">09:41</h2>
-
-      <div class="unlock-options">
-        <button onclick="showScreen('faceUnlockScreen')">🙂 Face Unlock</button>
-      </div>
-
-      <div class="pin-dots">
-        <span class="dot" id="dot1"></span>
-        <span class="dot" id="dot2"></span>
-        <span class="dot" id="dot3"></span>
-        <span class="dot" id="dot4"></span>
-      </div>
-
-      <div class="keypad">
-        <button onclick="pressPin('1')">1</button>
-        <button onclick="pressPin('2')">2</button>
-        <button onclick="pressPin('3')">3</button>
-        <button onclick="pressPin('4')">4</button>
-        <button onclick="pressPin('5')">5</button>
-        <button onclick="pressPin('6')">6</button>
-        <button onclick="pressPin('7')">7</button>
-        <button onclick="pressPin('8')">8</button>
-        <button onclick="pressPin('9')">9</button>
-        <button onclick="clearPin()">⌫</button>
-        <button onclick="pressPin('0')">0</button>
-        <button onclick="submitPin()">✓</button>
-      </div>
-
-      <div class="fingerprint">🫆 Fingerprint Ready</div>
-      <p class="forgot-text">Default PIN: 1234 • Duress: 9999</p>
-      <p id="message"></p>
-    </div>
-
-    <div id="faceUnlockScreen" class="screen center-screen">
-      <h2>Face Unlock</h2>
-      <div class="face-ring">
-        <div class="face-icon">🙂</div>
-      </div>
-      <p id="faceStatus">Scanning face...</p>
-      <button onclick="startFaceUnlock()">Start Scan</button>
-      <button onclick="showScreen('lockScreen')">⬅ Back</button>
-    </div>
-
-    <div id="homeScreen" class="screen">
-      <h2>Home Screen</h2>
-      <div class="app-grid">
-        <div class="app-card" onclick="showScreen('cameraScreen')">📷<span>Camera</span></div>
-        <div class="app-card" onclick="showScreen('galleryScreen')">🖼<span>Gallery</span></div>
-        <div class="app-card" onclick="showScreen('filesScreen')">📁<span>Files</span></div>
-        <div class="app-card" onclick="showScreen('notesScreen')">📝<span>Secure Notes</span></div>
-        <div class="app-card" onclick="showScreen('terminalScreen')">💻<span>Terminal</span></div>
-        <div class="app-card" onclick="showScreen('smsScreen')">📩<span>SMS</span></div>
-        <div class="app-card" onclick="showScreen('settingsScreen')">⚙<span>Settings</span></div>
-        <div class="app-card" onclick="showScreen('securityScreen')">🔐<span>Security</span></div>
-      </div>
-      <button onclick="lockDevice()">Lock Device</button>
-    </div>
-
-    <div id="smsScreen" class="screen">
-      <h2>Encrypted SMS</h2>
-      <div id="smsThread" class="sms-thread">
-        <div class="security-card">
-          <p><b>Sender:</b> Alex <span id="smsVerifiedBadge" class="badge">Unverified</span></p>
-          <p><b>Time:</b> 10:12 AM</p>
-          <p><b>Message:</b> Your secure mobile UI build completed successfully.</p>
-        </div>
-      </div>
-      <div class="input-row">
-        <input type="text" id="smsInput" placeholder="Write encrypted reply..." onkeydown="if(event.key==='Enter') sendSmsReply()" />
-        <button onclick="sendSmsReply()">Send</button>
-      </div>
-      <button class="secondary-main" onclick="toggleSmsVerified()">Toggle Verified Signature</button>
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <div id="cameraScreen" class="screen">
-      <h2>Camera</h2>
-      <div class="security-card">
-        <p><b>Front Camera:</b> Ready (Sandboxed)</p>
-        <p><b>Rear Camera:</b> Active • Metadata Stripping ON</p>
-      </div>
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <div id="galleryScreen" class="screen">
-      <h2>Gallery</h2>
-      <div class="security-card">
-        <p>Vault Status: AES-256 Locked</p>
-        <p>3 encrypted screenshots stored locally.</p>
-      </div>
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <div id="filesScreen" class="screen">
-      <h2>Files</h2>
-      <div class="security-card">
-        <p><b>Encrypted Files:</b> 12</p>
-        <p><b>Recent File:</b> notes.vault</p>
-      </div>
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <div id="notesScreen" class="screen">
-      <h2>Secure Notes</h2>
-      <p class="hint-text">Stored locally. Wiped automatically on Duress PIN.</p>
-      <textarea id="noteEditor" rows="5" placeholder="Type confidential note..."></textarea>
-      <button onclick="saveSecureNote()">Encrypt & Save Note</button>
-      <button class="secondary-main" onclick="toggleCipherPreview()">View Ciphertext / Plaintext</button>
-      <p id="noteStatus" class="status-msg"></p>
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <div id="terminalScreen" class="screen">
-      <h2>Secure Terminal</h2>
-      <div id="terminalOutput" class="terminal-box">
-        <div>SecureOS v2.0 Shell (type <b>help</b>)</div>
-      </div>
-      <div class="terminal-input-row">
-        <span>$</span>
-        <input type="text" id="terminalInput" placeholder="help, status, whoami, clear..." onkeydown="if(event.key==='Enter') runTerminalCmd()" />
-      </div>
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <div id="settingsScreen" class="screen">
-      <h2>Settings</h2>
-
-      <div class="setting-row">
-        <span>🌙 Dark / Light Mode</span>
-        <button class="inline-btn" onclick="toggleTheme()">Toggle</button>
-      </div>
-
-      <div class="security-card">
-        <label for="newPinInput"><b>🔑 Change Unlock PIN (4 digits)</b></label>
-        <div class="input-row">
-          <input type="password" id="newPinInput" maxlength="4" placeholder="New 4-digit PIN" />
-          <button onclick="updateUserPin()">Save</button>
-        </div>
-        <p id="pinChangeMsg" class="status-msg"></p>
-      </div>
-
-      <div class="setting-row">
-        <span>🔊 Sound</span>
-        <label class="switch">
-          <input type="checkbox" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <div id="securityScreen" class="screen">
-      <h2>Security Dashboard</h2>
-
-      <div class="security-card">
-        <h3>Privacy Status</h3>
-        <p>Protection Level: <b>High (Sandboxed)</b></p>
-      </div>
-
-      <div class="security-card">
-        <h3>App Permissions</h3>
-
-        <div class="setting-row">
-          <span>📷 Camera</span>
-          <label class="switch">
-            <input type="checkbox" checked />
-            <span class="slider"></span>
-          </label>
+    <!-- 1. Concept Cards View -->
+    <section id="cardsView" class="view-section active">
+      <div class="cards-grid">
+        <div class="card">
+          <span class="card-badge">Limitation 01</span>
+          <h2>Device-to-Device Variability</h2>
+          <div class="detail-block">
+            <strong>Issue:</strong> Fluctuations in electrical properties across individual graphene devices on the same wafer.
+          </div>
+          <div class="solution-box">
+            <strong>Solution:</strong> Improve graphene material quality using controlled <b>CVD (Chemical Vapor Deposition)</b> and <b>Plasma Growth</b>.
+          </div>
+          <span class="benefit-tag">✓ Benefit: Improves consistency</span>
         </div>
 
-        <div class="setting-row">
-          <span>🎤 Microphone</span>
-          <label class="switch">
-            <input type="checkbox" />
-            <span class="slider"></span>
-          </label>
+        <div class="card">
+          <span class="card-badge">Limitation 02</span>
+          <h2>High Defect Density & Cracks</h2>
+          <div class="detail-block">
+            <strong>Cause:</strong> Occurs during the transfer process of graphene onto target substrates.
+          </div>
+          <div class="detail-block">
+            <strong>Impact:</strong> Reduces <b>electrical, thermal, and mechanical performance</b> of PCs and mobile devices.
+          </div>
+          <div class="solution-box">
+            <strong>How to Overcome:</strong>
+            <ul style="margin-left: 18px; margin-top: 4px;">
+              <li>Reduce grain boundaries</li>
+              <li>Improve conductivity & stability</li>
+              <li>Use Plasma Enhancement, CVD & controlled growth</li>
+            </ul>
+          </div>
         </div>
 
-        <div class="setting-row">
-          <span>📍 Location</span>
-          <label class="switch">
-            <input type="checkbox" checked />
-            <span class="slider"></span>
-          </label>
+        <div class="card">
+          <span class="card-badge">Limitation 03</span>
+          <h2>Poor ON/OFF Current Ratio</h2>
+          <div class="detail-block">
+            <strong>Issue:</strong> Pristine graphene lacks a natural electronic bandgap, preventing transistors from switching fully OFF.
+          </div>
+          <div class="detail-block">
+            <strong>Impact:</strong> High standby leakage current makes standard logic switching inefficient compared to silicon MOSFETs.
+          </div>
+          <div class="solution-box">
+            <strong>How to Overcome:</strong> Bandgap engineering via graphene nanoribbons, bilayer gating, or chemical functionalization.
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="card-badge">Limitation 04</span>
+          <h2>Integration Challenges with CMOS</h2>
+          <div class="detail-block">
+            <strong>Issue:</strong> High thermal budgets and etching steps in standard CMOS chip fabrication degrade graphene layers.
+          </div>
+          <div class="solution-box">
+            <strong>Solution:</strong> High-quality graphene fabrication utilizing <b>Plasma-assisted techniques</b>.
+          </div>
+          <span class="benefit-tag">✓ Benefit: Improves reliability for CMOS chip integration</span>
+        </div>
+
+        <div class="card">
+          <span class="card-badge">Limitation 05</span>
+          <h2>Need for Accurate Simulation & Compact Models</h2>
+          <div class="detail-block">
+            <strong>Definition:</strong> A software-based method used to predict actual device behavior before physical manufacturing.
+          </div>
+          <div class="detail-block">
+            <strong>Why Needed:</strong> Traditional <b>silicon chip models cannot accurately predict graphene's carrier behavior</b>.
+          </div>
+          <div class="solution-box">
+            <strong>Solution:</strong> Develop physics-based graphene compact models for EDA/SPICE circuit simulators.
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="security-card">
-        <h3>Duress Mode</h3>
-        <p>Duress PIN (9999): <b>Active</b> — clears local vault on entry.</p>
+    <!-- 2. Interactive Process & Compact Model Simulator -->
+    <section id="simView" class="view-section">
+      <div class="sim-panel">
+        <div>
+          <h2 style="margin-bottom: 16px; color: #38bdf8;">Fabrication & Compact Model Simulator</h2>
+
+          <div class="control-group">
+            <label>Growth Technique</label>
+            <select id="growthMethod" onchange="updateSim()">
+              <option value="exfoliation">Mechanical Exfoliation / Uncontrolled Transfer</option>
+              <option value="cvd">Standard CVD Growth</option>
+              <option value="plasma_cvd" selected>Plasma-Enhanced CVD (PECVD)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label>
+              <span>Grain Boundary / Defect Reduction</span>
+              <span id="defectVal">80%</span>
+            </label>
+            <input type="range" id="defectSlider" min="10" max="100" value="80" oninput="updateSim()" />
+          </div>
+
+          <div class="control-group">
+            <label>Simulation Model Type</label>
+            <select id="modelType" onchange="updateSim()">
+              <option value="silicon">Traditional Silicon SPICE Model</option>
+              <option value="graphene" selected>Graphene Compact Model</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <h2 style="margin-bottom: 16px; color: #34d399;">Predicted Device & CMOS Metrics</h2>
+
+          <div class="meter-card">
+            <div style="display:flex; justify-content:space-between;">
+              <span>Device-to-Device Consistency</span>
+              <strong id="consistencyText">88%</strong>
+            </div>
+            <div class="meter-bar"><div id="consistencyBar" class="meter-fill" style="width:88%; background:#10b981;"></div></div>
+          </div>
+
+          <div class="meter-card">
+            <div style="display:flex; justify-content:space-between;">
+              <span>Electrical, Thermal & Mechanical Perf.</span>
+              <strong id="perfText">85%</strong>
+            </div>
+            <div class="meter-bar"><div id="perfBar" class="meter-fill" style="width:85%; background:#38bdf8;"></div></div>
+          </div>
+
+          <div class="meter-card">
+            <div style="display:flex; justify-content:space-between;">
+              <span>CMOS Chip Integration Suitability</span>
+              <strong id="cmosText">90%</strong>
+            </div>
+            <div class="meter-bar"><div id="cmosBar" class="meter-fill" style="width:90%; background:#a855f7;"></div></div>
+          </div>
+
+          <div class="meter-card">
+            <div style="display:flex; justify-content:space-between;">
+              <span>Pre-Manufacturing Prediction Accuracy</span>
+              <strong id="predText">95%</strong>
+            </div>
+            <div class="meter-bar"><div id="predBar" class="meter-fill" style="width:95%; background:#f59e0b;"></div></div>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <button onclick="lockDevice()">Activate Lock</button>
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
+    <!-- 3. Revision Table View -->
+    <section id="tableView" class="view-section">
+      <table>
+        <thead>
+          <tr>
+            <th>Limitation</th>
+            <th>Root Cause / Impact</th>
+            <th>Solution / Mitigation</th>
+            <th>Outcome / Benefit</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Device-to-Device Variability</strong></td>
+            <td>Inconsistent material properties across devices</td>
+            <td>Improve graphene quality via CVD & Plasma growth</td>
+            <td>Improves device consistency</td>
+          </tr>
+          <tr>
+            <td><strong>2. High Defect Density & Cracks</strong></td>
+            <td>Occurs during transfer; reduces electrical, thermal & mechanical performance of PC/mobile</td>
+            <td>Reduce grain boundaries, improve conductivity & stability (Plasma enhancement, CVD, growth)</td>
+            <td>Higher structural & electrical reliability</td>
+          </tr>
+          <tr>
+            <td><strong>3. ON/OFF Ratio</strong></td>
+            <td>Zero bandgap causes high OFF-state leakage</td>
+            <td>Bandgap engineering (nanoribbons / bilayer gating)</td>
+            <td>Enables digital logic switching</td>
+          </tr>
+          <tr>
+            <td><strong>4. CMOS Integration Challenges</strong></td>
+            <td>Process incompatibility with standard CMOS chips</td>
+            <td>High-quality graphene fabrication using plasma</td>
+            <td>Improves reliability & CMOS chip suitability</td>
+          </tr>
+          <tr>
+            <td><strong>5. Simulation & Compact Models</strong></td>
+            <td>Traditional silicon models cannot predict graphene behavior</td>
+            <td>Software-based graphene compact modeling</td>
+            <td>Accurate pre-manufacturing behavior prediction</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
 
-    <div id="wipeScreen" class="screen center-screen">
-      <h2>⚠ Emergency Wipe Executed</h2>
-      <p>Duress PIN accepted.</p>
-      <p>Local encrypted notes and custom settings cleared.</p>
-      <button onclick="resetDemo()">Restart Demo</button>
-    </div>
+    <!-- 4. Self-Check Quiz View -->
+    <section id="quizView" class="view-section">
+      <div class="quiz-card">
+        <span class="card-badge" id="quizCounter">Question 1 of 4</span>
+        <h2 id="quizQuestion" style="margin-top: 8px;">Loading...</h2>
+        <div id="quizOptions"></div>
+        <p id="quizFeedback" style="margin-top: 14px; font-weight: 600;"></p>
+        <button class="tab-btn active" style="margin-top: 16px;" onclick="nextQuestion()">Next Question →</button>
+      </div>
+    </section>
   </div>
 
-  <script src="script.js"></script>
+  <script>
+    function switchTab(viewId, btn) {
+      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function updateSim() {
+      const method = document.getElementById('growthMethod').value;
+      const defectReduction = parseInt(document.getElementById('defectSlider').value, 10);
+      const model = document.getElementById('modelType').value;
+
+      document.getElementById('defectVal').textContent = defectReduction + '%';
+
+      const methodBonus = method === 'plasma_cvd' ? 25 : method === 'cvd' ? 15 : 0;
+      const consistency = Math.min(100, Math.round(defectReduction * 0.75 + methodBonus));
+      const perf = Math.min(100, Math.round(defectReduction * 0.8 + (methodBonus * 0.8)));
+      const cmos = Math.min(100, Math.round(defectReduction * 0.65 + methodBonus * 1.4));
+      const pred = model === 'graphene' ? 95 : 32;
+
+      setMeter('consistency', consistency);
+      setMeter('perf', perf);
+      setMeter('cmos', cmos);
+      setMeter('pred', pred);
+    }
+
+    function setMeter(prefix, value) {
+      document.getElementById(prefix + 'Text').textContent = value + '%';
+      document.getElementById(prefix + 'Bar').style.width = value + '%';
+    }
+
+    const questions = [
+      {
+        q: "How is device-to-device variability in graphene primarily solved?",
+        options: [
+          "By using traditional silicon SPICE models",
+          "By improving graphene material quality using CVD and plasma growth",
+          "By increasing grain boundaries during transfer"
+        ],
+        answer: 1
+      },
+      {
+        q: "What is the direct impact of high defect density and cracks in graphene?",
+        options: [
+          "It reduces electrical, thermal, and mechanical performance of PCs and mobile devices",
+          "It increases the ON/OFF current ratio automatically",
+          "It eliminates the need for CMOS integration"
+        ],
+        answer: 0
+      },
+      {
+        q: "Why do we need specialized compact models for graphene devices?",
+        options: [
+          "To replace physical CVD reactors",
+          "Because traditional silicon chip models cannot accurately predict graphene behavior before manufacturing",
+          "To increase wafer temperature during fabrication"
+        ],
+        answer: 1
+      },
+      {
+        q: "Which technique improves reliability and makes graphene suitable for CMOS chip integration?",
+        options: [
+          "High-quality graphene fabrication using plasma",
+          "Increasing crack density during substrate transfer",
+          "Disabling software-based pre-manufacturing simulation"
+        ],
+        answer: 0
+      }
+    ];
+
+    let currentQ = 0;
+
+    function renderQuestion() {
+      const item = questions[currentQ];
+      document.getElementById('quizCounter').textContent = `Question ${currentQ + 1} of ${questions.length}`;
+      document.getElementById('quizQuestion').textContent = item.q;
+      document.getElementById('quizFeedback').textContent = '';
+
+      const container = document.getElementById('quizOptions');
+      container.innerHTML = '';
+
+      item.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-option';
+        btn.textContent = opt;
+        btn.onclick = () => checkAnswer(btn, idx === item.answer);
+        container.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(btn, isCorrect) {
+      document.querySelectorAll('.quiz-option').forEach(b => b.disabled = true);
+      const feedback = document.getElementById('quizFeedback');
+      if (isCorrect) {
+        btn.classList.add('correct');
+        feedback.style.color = '#34d399';
+        feedback.textContent = 'Correct!';
+      } else {
+        btn.classList.add('wrong');
+        feedback.style.color = '#f87171';
+        feedback.textContent = 'Incorrect — review the Concept Cards tab.';
+      }
+    }
+
+    function nextQuestion() {
+      currentQ = (currentQ + 1) % questions.length;
+      renderQuestion();
+    }
+
+    updateSim();
+    renderQuestion();
+  </script>
 </body>
 </html>
