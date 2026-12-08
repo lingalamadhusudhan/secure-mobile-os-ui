@@ -1,16 +1,22 @@
 pipeline {
     agent any
 
+    environment {
+        IMAGE_NAME = "madhu58/graphene-limitations-explorer:latest"
+        KUBECONFIG = "C:\\Users\\MADHUSUDHANLINGALA\\.kube\\config"
+    }
+
     stages {
-        stage('Check Docker') {
+        stage('Check Tools') {
             steps {
                 bat 'docker version'
+                bat 'kubectl version --client'
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                bat 'docker build -t madhu58/graphene-limitations-explorer:latest .'
+                bat "docker build -t %IMAGE_NAME% ."
             }
         }
 
@@ -24,14 +30,15 @@ pipeline {
 
         stage('Push Image') {
             steps {
-                bat 'docker push madhu58/graphene-limitations-explorer:latest'
+                bat "docker push %IMAGE_NAME%"
             }
         }
 
-        stage('Run Container') {
+        stage('Deploy to Kubernetes') {
             steps {
-                bat 'docker rm -f graphene-container || echo no container'
-                bat 'docker run -d -p 5001:80 --name graphene-container madhu58/graphene-limitations-explorer:latest'
+                bat 'kubectl apply -f k8s\\deployment.yaml'
+                bat 'kubectl rollout restart deployment/graphene-explorer'
+                bat 'kubectl rollout status deployment/graphene-explorer'
             }
         }
     }
@@ -41,7 +48,7 @@ pipeline {
             echo 'Pipeline finished'
         }
         success {
-            echo 'Pipeline success'
+            echo 'Kubernetes rollout succeeded'
         }
         failure {
             echo 'Pipeline failed'
