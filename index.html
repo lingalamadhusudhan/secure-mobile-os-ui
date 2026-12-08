@@ -3,26 +3,46 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Secure Mobile OS UI</title>
+  <title>Secure Mobile OS UI — MASVS v2.1.0</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="phone">
+  <div class="phone" id="phoneShell">
     <div class="wallpaper"></div>
 
+    <!-- Privacy Curtain (MASVS-PLATFORM-3) -->
+    <div id="privacyCurtain" class="privacy-curtain hidden">
+      <div class="curtain-box">
+        <div class="boot-logo">🛡️</div>
+        <h3>Privacy Screen Active</h3>
+        <p>Screen contents masked against shoulder surfing.</p>
+        <button onclick="togglePrivacyCurtain(false)">Resume Session</button>
+      </div>
+    </div>
+
+    <!-- Flashlight Overlay -->
+    <div id="flashlightOverlay" class="flashlight-overlay hidden">
+      <div class="flashlight-banner">
+        <span>🔦 Flashlight Active</span>
+        <button onclick="toggleFlashlight(false)">Turn Off</button>
+      </div>
+    </div>
+
+    <!-- Boot Screen (MASVS-RESILIENCE-1 Integrity Check) -->
     <div id="bootScreen" class="screen active center-screen">
       <div class="boot-logo">🔐</div>
       <h1>Secure OS</h1>
-      <p>Secure boot in progress...</p>
+      <p id="bootIntegrityText">Verifying platform integrity...</p>
       <div class="boot-bar">
         <div id="bootProgress"></div>
       </div>
     </div>
 
+    <!-- Status Bar -->
     <div class="status-bar">
       <span id="timeNow">09:41</span>
       <div class="status-right">
-        <span>📶 WiFi</span>
+        <span id="networkStatus">📶 WiFi</span>
         <div class="battery">
           <div id="batteryFill"></div>
         </div>
@@ -30,27 +50,21 @@
       </div>
     </div>
 
+    <!-- Top Quick Actions -->
     <div class="top-actions">
-      <button class="mini-btn" onclick="toggleNotifications()">🔔 Notifications</button>
-      <button class="mini-btn" onclick="toggleControlCenter()">🎛 Control Center</button>
-      <button class="mini-btn" onclick="toggleAppDrawer()">⬆ Apps</button>
+      <button class="mini-btn" onclick="toggleNotifications()">🔔 Alerts</button>
+      <button class="mini-btn" onclick="toggleControlCenter()">🎛 Control</button>
+      <button class="mini-btn" onclick="togglePrivacyCurtain(true)">👁 Mask</button>
     </div>
 
+    <!-- Control Center -->
     <div id="controlCenter" class="panel hidden">
       <h3>Control Center</h3>
 
       <div class="setting-row">
         <span>📶 WiFi</span>
         <label class="switch">
-          <input type="checkbox" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="setting-row">
-        <span>🟦 Bluetooth</span>
-        <label class="switch">
-          <input type="checkbox" />
+          <input type="checkbox" id="ccWifi" checked onchange="syncNetworkStatus()" />
           <span class="slider"></span>
         </label>
       </div>
@@ -58,7 +72,7 @@
       <div class="setting-row">
         <span>✈ Airplane Mode</span>
         <label class="switch">
-          <input type="checkbox" />
+          <input type="checkbox" id="ccAirplane" onchange="syncNetworkStatus()" />
           <span class="slider"></span>
         </label>
       </div>
@@ -66,57 +80,38 @@
       <div class="setting-row">
         <span>🔦 Flashlight</span>
         <label class="switch">
-          <input type="checkbox" />
+          <input type="checkbox" id="ccFlashlight" onchange="toggleFlashlight(this.checked)" />
           <span class="slider"></span>
         </label>
       </div>
 
       <div class="slider-box">
-        <label>☀ Brightness</label>
-        <input type="range" min="20" max="100" value="70" />
-      </div>
-
-      <div class="slider-box">
-        <label>🔊 Volume</label>
-        <input type="range" min="0" max="100" value="60" />
+        <label>☀ Brightness: <span id="brightnessVal">100%</span></label>
+        <input type="range" min="40" max="120" value="100" oninput="setBrightness(this.value)" />
       </div>
 
       <button onclick="toggleControlCenter()">Close</button>
     </div>
 
+    <!-- Notification Center (MASVS-PLATFORM-3 Redacted Lock Screen Alerts) -->
     <div id="notificationPanel" class="panel hidden">
       <h3>Notification Center</h3>
       <div class="notification" onclick="openSmsScreen()">
-        📩 Secure SMS from Alex — Tap to open
+        📩 Encrypted message (content hidden until unlocked)
       </div>
-      <div class="notification">🔔 Security scan completed</div>
-      <div class="notification">⚠ Camera permission updated</div>
+      <div class="notification">🛡️ MASVS v2.1.0 baseline checks active</div>
       <button onclick="toggleNotifications()">Close</button>
     </div>
 
-    <div id="appDrawer" class="panel hidden">
-      <h3>App Drawer</h3>
-      <div class="drawer-grid">
-        <div class="app-card" onclick="showScreen('cameraScreen')">📷<span>Camera</span></div>
-        <div class="app-card" onclick="showScreen('galleryScreen')">🖼<span>Gallery</span></div>
-        <div class="app-card" onclick="showScreen('filesScreen')">📁<span>Files</span></div>
-        <div class="app-card" onclick="showScreen('notesScreen')">📝<span>Notes</span></div>
-        <div class="app-card" onclick="showScreen('terminalScreen')">💻<span>Terminal</span></div>
-        <div class="app-card" onclick="showScreen('smsScreen')">📩<span>SMS</span></div>
-        <div class="app-card" onclick="showScreen('faceUnlockScreen')">🙂<span>Face Unlock</span></div>
-        <div class="app-card" onclick="showScreen('securityScreen')">🔐<span>Security</span></div>
-      </div>
-      <button onclick="toggleAppDrawer()">Close</button>
-    </div>
-
+    <!-- Lock Screen (MASVS-AUTH-2 Rate-Limited PIN + SHA-256) -->
     <div id="lockScreen" class="screen center-screen">
       <div class="lock-icon">🔒</div>
       <h1>Secure OS</h1>
-      <p id="lockDate">Wednesday, 22 April</p>
+      <p id="lockDate">Tuesday, 8 December</p>
       <h2 id="lockClock">09:41</h2>
 
       <div class="unlock-options">
-        <button onclick="showScreen('faceUnlockScreen')">🙂 Face Unlock</button>
+        <button onclick="showScreen('faceUnlockScreen')">🙂 Biometric Unlock</button>
       </div>
 
       <div class="pin-dots">
@@ -141,165 +136,192 @@
         <button onclick="submitPin()">✓</button>
       </div>
 
-      <div class="fingerprint">🫆 Fingerprint Ready</div>
-      <p class="forgot-text">Forgot PIN?</p>
+      <p class="forgot-text">Default PIN: 1234 • Duress Wipe: 9999</p>
       <p id="message"></p>
     </div>
 
+    <!-- Biometric Screen -->
     <div id="faceUnlockScreen" class="screen center-screen">
-      <h2>Face Unlock</h2>
+      <h2>Biometric Verification</h2>
       <div class="face-ring">
         <div class="face-icon">🙂</div>
       </div>
-      <p id="faceStatus">Scanning face...</p>
-      <button onclick="startFaceUnlock()">Start Scan</button>
+      <p id="faceStatus">Ready for local biometric check</p>
+      <button onclick="startFaceUnlock()">Authenticate</button>
       <button onclick="showScreen('lockScreen')">⬅ Back</button>
     </div>
 
+    <!-- Home Screen -->
     <div id="homeScreen" class="screen">
       <h2>Home Screen</h2>
       <div class="app-grid">
-        <div class="app-card" onclick="showScreen('cameraScreen')">📷<span>Camera</span></div>
-        <div class="app-card" onclick="showScreen('galleryScreen')">🖼<span>Gallery</span></div>
-        <div class="app-card" onclick="showScreen('filesScreen')">📁<span>Files</span></div>
-        <div class="app-card" onclick="showScreen('notesScreen')">📝<span>Secure Notes</span></div>
-        <div class="app-card" onclick="showScreen('terminalScreen')">💻<span>Terminal</span></div>
-        <div class="app-card" onclick="showScreen('smsScreen')">📩<span>SMS</span></div>
-        <div class="app-card" onclick="showScreen('settingsScreen')">⚙<span>Settings</span></div>
-        <div class="app-card" onclick="showScreen('securityScreen')">🔐<span>Security</span></div>
+        <div class="app-card" onclick="launchApp('cameraScreen', 'camera')">📷<span>Camera</span></div>
+        <div class="app-card" onclick="launchApp('galleryScreen', null)">🖼<span>Gallery</span></div>
+        <div class="app-card" onclick="launchApp('filesScreen', null)">📁<span>Vault Files</span></div>
+        <div class="app-card" onclick="launchApp('notesScreen', null)">📝<span>AES Notes</span></div>
+        <div class="app-card" onclick="launchApp('terminalScreen', null)">💻<span>Terminal</span></div>
+        <div class="app-card" onclick="launchApp('smsScreen', null)">📩<span>SMS</span></div>
+        <div class="app-card" onclick="launchApp('settingsScreen', null)">⚙<span>Settings</span></div>
+        <div class="app-card" onclick="launchApp('securityScreen', null)">🛡️<span>MASVS Audit</span></div>
       </div>
       <button onclick="lockDevice()">Lock Device</button>
     </div>
 
+    <!-- SMS Screen -->
     <div id="smsScreen" class="screen">
-      <h2>Incoming SMS</h2>
-      <div class="security-card">
-        <p><b>Sender:</b> Alex</p>
-        <p><b>Time:</b> 10:12 AM</p>
-        <p><b>Message:</b> Your secure mobile UI build completed successfully.</p>
+      <h2>Encrypted SMS</h2>
+      <div id="smsThread" class="sms-thread">
+        <div class="security-card">
+          <p><b>Sender:</b> Alex <span id="smsVerifiedBadge" class="badge">Unverified</span></p>
+          <p><b>Message:</b> Build verified against MASVS v2.1.0.</p>
+        </div>
       </div>
-      <button>Reply</button>
-      <button class="secondary-main">Mark as Secure</button>
+      <div class="input-row">
+        <input type="text" id="smsInput" placeholder="Write encrypted reply..." onkeydown="if(event.key==='Enter') sendSmsReply()" />
+        <button onclick="sendSmsReply()">Send</button>
+      </div>
+      <button class="secondary-main" onclick="toggleSmsVerified()">Verify Key Fingerprint</button>
       <button onclick="showScreen('homeScreen')">⬅ Back</button>
     </div>
 
+    <!-- Camera Screen (MASVS-PRIVACY-1 Permission Enforced) -->
     <div id="cameraScreen" class="screen">
       <h2>Camera</h2>
-      <p>Front Camera: Ready</p>
-      <p>Rear Camera: Active</p>
+      <div class="security-card">
+        <p><b>Permission Status:</b> Granted</p>
+        <p><b>EXIF / GPS Stripping:</b> Active (MASVS-PRIVACY-1)</p>
+      </div>
       <button onclick="showScreen('homeScreen')">⬅ Back</button>
     </div>
 
+    <!-- Gallery Screen -->
     <div id="galleryScreen" class="screen">
-      <h2>Gallery</h2>
-      <p>Photos are protected in secure mode.</p>
+      <h2>Encrypted Gallery</h2>
+      <div class="security-card">
+        <p>Container Storage: AES-GCM 256-bit</p>
+        <p>Screenshot Protection: Enabled</p>
+      </div>
       <button onclick="showScreen('homeScreen')">⬅ Back</button>
     </div>
 
+    <!-- Files Screen -->
     <div id="filesScreen" class="screen">
-      <h2>Files</h2>
-      <p>Encrypted Files: 12</p>
-      <p>Recent File: notes.txt</p>
+      <h2>Vault Files</h2>
+      <div class="security-card">
+        <p><b>Sandbox Isolation:</b> Strict (No public folder exposure)</p>
+        <p><b>Encrypted Items:</b> 12</p>
+      </div>
       <button onclick="showScreen('homeScreen')">⬅ Back</button>
     </div>
 
+    <!-- AES-GCM Encrypted Notes (MASVS-STORAGE-1 & MASVS-CRYPTO-1) -->
     <div id="notesScreen" class="screen">
-      <h2>Secure Notes</h2>
-      <p>Private notes are locked and sandboxed.</p>
+      <h2>AES-256 Secure Notes</h2>
+      <p class="hint-text">Encrypted via Web Crypto PBKDF2 + AES-GCM before storage.</p>
+      <textarea id="noteEditor" rows="4" placeholder="Enter confidential note..."></textarea>
+      <button onclick="saveSecureNote()">Encrypt & Save (AES-GCM)</button>
+      <button class="secondary-main" onclick="inspectCiphertext()">Inspect Stored Ciphertext</button>
+      <pre id="cipherPreview" class="cipher-box hidden"></pre>
+      <p id="noteStatus" class="status-msg"></p>
       <button onclick="showScreen('homeScreen')">⬅ Back</button>
     </div>
 
+    <!-- Hardened Terminal (MASVS-CODE-4 XSS-Safe DOM Rendering) -->
     <div id="terminalScreen" class="screen">
-      <h2>Terminal</h2>
-      <p>Secure shell demo enabled.</p>
+      <h2>Sandboxed Terminal</h2>
+      <div id="terminalOutput" class="terminal-box">
+        <div>SecureOS v3.0 Shell (type <b>help</b>)</div>
+      </div>
+      <div class="terminal-input-row">
+        <span>$</span>
+        <input type="text" id="terminalInput" placeholder="help, masvs, hash <text>, clear..." onkeydown="if(event.key==='Enter') runTerminalCmd()" />
+      </div>
       <button onclick="showScreen('homeScreen')">⬅ Back</button>
     </div>
 
+    <!-- Settings Screen (MASVS-AUTH-3 Step-Up PIN Change & MASVS-PRIVACY-4 Wipe) -->
     <div id="settingsScreen" class="screen">
       <h2>Settings</h2>
 
       <div class="setting-row">
         <span>🌙 Dark / Light Mode</span>
-        <button onclick="toggleTheme()">Toggle</button>
+        <button class="inline-btn" onclick="toggleTheme()">Toggle</button>
       </div>
 
-      <div class="setting-row">
-        <span>🔊 Sound</span>
-        <label class="switch">
-          <input type="checkbox" checked />
-          <span class="slider"></span>
-        </label>
+      <div class="security-card">
+        <label><b>🔑 Change PIN (Step-Up Auth Required)</b></label>
+        <div class="input-row">
+          <input type="password" id="currentPinVerify" maxlength="4" placeholder="Current PIN" />
+          <input type="password" id="newPinInput" maxlength="4" placeholder="New PIN" />
+        </div>
+        <button onclick="updateUserPin()">Update SHA-256 PIN</button>
+        <p id="pinChangeMsg" class="status-msg"></p>
       </div>
 
-      <div class="setting-row">
-        <span>📶 WiFi</span>
-        <label class="switch">
-          <input type="checkbox" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="setting-row">
-        <span>✈ Airplane Mode</span>
-        <label class="switch">
-          <input type="checkbox" />
-          <span class="slider"></span>
-        </label>
+      <div class="security-card">
+        <h3>Data Control (MASVS-PRIVACY-4)</h3>
+        <button class="danger-btn" onclick="eraseAllUserData()">Erase All Local Vault Data</button>
       </div>
 
       <button onclick="showScreen('homeScreen')">⬅ Back</button>
     </div>
 
+    <!-- OWASP MASVS v2.1.0 Compliance Dashboard -->
     <div id="securityScreen" class="screen">
-      <h2>Security Dashboard</h2>
+      <h2>MASVS v2.1.0 Dashboard</h2>
 
       <div class="security-card">
-        <h3>Privacy Status</h3>
-        <p>Protection Level: High</p>
-      </div>
-
-      <div class="security-card">
-        <h3>App Permissions</h3>
+        <h3>Runtime Permissions (MASVS-PRIVACY-1)</h3>
 
         <div class="setting-row">
-          <span>📷 Camera</span>
+          <span>📷 Camera Access</span>
           <label class="switch">
-            <input type="checkbox" checked />
+            <input type="checkbox" id="permCamera" checked />
             <span class="slider"></span>
           </label>
         </div>
 
         <div class="setting-row">
-          <span>🎤 Microphone</span>
+          <span>🎤 Microphone Access</span>
           <label class="switch">
-            <input type="checkbox" />
+            <input type="checkbox" id="permMic" />
             <span class="slider"></span>
           </label>
         </div>
 
         <div class="setting-row">
-          <span>📍 Location</span>
+          <span>📍 Location Access</span>
           <label class="switch">
-            <input type="checkbox" checked />
+            <input type="checkbox" id="permLocation" />
             <span class="slider"></span>
           </label>
         </div>
       </div>
 
       <div class="security-card">
-        <h3>Duress Mode</h3>
-        <p>Duress PIN demo: Enabled</p>
+        <h3>Control Verification Status</h3>
+        <ul class="masvs-list">
+          <li><b>MASVS-STORAGE-1:</b> AES-GCM Encrypted Vault</li>
+          <li><b>MASVS-CRYPTO-1:</b> Web Crypto PBKDF2 + SHA-256</li>
+          <li><b>MASVS-AUTH-2/3:</b> Rate-Limited PIN + Step-Up Auth</li>
+          <li><b>MASVS-NETWORK-1:</b> CSP & Security Headers</li>
+          <li><b>MASVS-PLATFORM-3:</b> Privacy Curtain & Redacted Alerts</li>
+          <li><b>MASVS-CODE-4:</b> Strict DOM Text Sanitization</li>
+          <li><b>MASVS-RESILIENCE-1:</b> Anti-Framing Integrity Check</li>
+          <li><b>MASVS-PRIVACY-4:</b> Duress & User Data Wipe</li>
+        </ul>
       </div>
 
-      <button onclick="lockDevice()">Activate Lock</button>
+      <button onclick="lockDevice()">Lock Session</button>
       <button onclick="showScreen('homeScreen')">⬅ Back</button>
     </div>
 
+    <!-- Duress Wipe Screen -->
     <div id="wipeScreen" class="screen center-screen">
-      <h2>Emergency Action Triggered</h2>
-      <p>Duress PIN accepted.</p>
-      <p>Demo data cleared. Returning to setup state.</p>
-      <button onclick="resetDemo()">Restart Demo</button>
+      <h2>⚠ Emergency Wipe Executed</h2>
+      <p>Duress PIN accepted (MASVS-PRIVACY-4).</p>
+      <p>All cryptographic keys, hashes, and vault notes destroyed.</p>
+      <button onclick="resetDemo()">Reinitialize OS</button>
     </div>
   </div>
 
