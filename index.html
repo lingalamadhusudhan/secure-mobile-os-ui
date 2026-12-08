@@ -16,7 +16,7 @@
         <div class="boot-logo">🛡️</div>
         <h3>Privacy Screen Active</h3>
         <p>Screen contents masked against shoulder surfing.</p>
-        <button onclick="togglePrivacyCurtain(false)">Resume Session</button>
+        <button type="button" onclick="togglePrivacyCurtain(false)">Resume Session</button>
       </div>
     </div>
 
@@ -24,7 +24,7 @@
     <div id="flashlightOverlay" class="flashlight-overlay hidden">
       <div class="flashlight-banner">
         <span>🔦 Flashlight Active</span>
-        <button onclick="toggleFlashlight(false)">Turn Off</button>
+        <button type="button" onclick="toggleFlashlight(false)">Turn Off</button>
       </div>
     </div>
 
@@ -52,9 +52,9 @@
 
     <!-- Top Quick Actions -->
     <div class="top-actions">
-      <button class="mini-btn" onclick="toggleNotifications()">🔔 Alerts</button>
-      <button class="mini-btn" onclick="toggleControlCenter()">🎛 Control</button>
-      <button class="mini-btn" onclick="togglePrivacyCurtain(true)">👁 Mask</button>
+      <button type="button" class="mini-btn" onclick="toggleNotifications()">🔔 Alerts</button>
+      <button type="button" class="mini-btn" onclick="toggleControlCenter()">🎛 Control</button>
+      <button type="button" class="mini-btn" onclick="togglePrivacyCurtain(true)">👁 Mask</button>
     </div>
 
     <!-- Control Center -->
@@ -86,11 +86,11 @@
       </div>
 
       <div class="slider-box">
-        <label>☀ Brightness: <span id="brightnessVal">100%</span></label>
-        <input type="range" min="40" max="120" value="100" oninput="setBrightness(this.value)" />
+        <label for="brightnessRange">☀ Brightness: <span id="brightnessVal">100%</span></label>
+        <input id="brightnessRange" type="range" min="40" max="120" value="100" oninput="setBrightness(this.value)" />
       </div>
 
-      <button onclick="toggleControlCenter()">Close</button>
+      <button type="button" onclick="toggleControlCenter()">Close</button>
     </div>
 
     <!-- Notification Center (MASVS-PLATFORM-3 Redacted Lock Screen Alerts) -->
@@ -100,7 +100,7 @@
         📩 Encrypted message (content hidden until unlocked)
       </div>
       <div class="notification">🛡️ MASVS v2.1.0 baseline checks active</div>
-      <button onclick="toggleNotifications()">Close</button>
+      <button type="button" onclick="toggleNotifications()">Close</button>
     </div>
 
     <!-- Lock Screen (MASVS-AUTH-2 Rate-Limited PIN + SHA-256) -->
@@ -111,7 +111,7 @@
       <h2 id="lockClock">09:41</h2>
 
       <div class="unlock-options">
-        <button onclick="showScreen('faceUnlockScreen')">🙂 Biometric Unlock</button>
+        <button type="button" onclick="showScreen('faceUnlockScreen')">🙂 Biometric Unlock</button>
       </div>
 
       <div class="pin-dots">
@@ -122,209 +122,18 @@
       </div>
 
       <div class="keypad">
-        <button onclick="pressPin('1')">1</button>
-        <button onclick="pressPin('2')">2</button>
-        <button onclick="pressPin('3')">3</button>
-        <button onclick="pressPin('4')">4</button>
-        <button onclick="pressPin('5')">5</button>
-        <button onclick="pressPin('6')">6</button>
-        <button onclick="pressPin('7')">7</button>
-        <button onclick="pressPin('8')">8</button>
-        <button onclick="pressPin('9')">9</button>
-        <button onclick="clearPin()">⌫</button>
-        <button onclick="pressPin('0')">0</button>
-        <button onclick="submitPin()">✓</button>
+        <button type="button" onclick="pressPin('1')">1</button>
+        <button type="button" onclick="pressPin('2')">2</button>
+        <button type="button" onclick="pressPin('3')">3</button>
+        <button type="button" onclick="pressPin('4')">4</button>
+        <button type="button" onclick="pressPin('5')">5</button>
+        <button type="button" onclick="pressPin('6')">6</button>
+        <button type="button" onclick="pressPin('7')">7</button>
+        <button type="button" onclick="pressPin('8')">8</button>
+        <button type="button" onclick="pressPin('9')">9</button>
+        <button type="button" onclick="clearPin()">⌫</button>
+        <button type="button" onclick="pressPin('0')">0</button>
+        <button type="button" onclick="submitPin()">✓</button>
       </div>
 
-      <p class="forgot-text">Default PIN: 1234 • Duress Wipe: 9999</p>
-      <p id="message"></p>
-    </div>
-
-    <!-- Biometric Screen -->
-    <div id="faceUnlockScreen" class="screen center-screen">
-      <h2>Biometric Verification</h2>
-      <div class="face-ring">
-        <div class="face-icon">🙂</div>
-      </div>
-      <p id="faceStatus">Ready for local biometric check</p>
-      <button onclick="startFaceUnlock()">Authenticate</button>
-      <button onclick="showScreen('lockScreen')">⬅ Back</button>
-    </div>
-
-    <!-- Home Screen -->
-    <div id="homeScreen" class="screen">
-      <h2>Home Screen</h2>
-      <div class="app-grid">
-        <div class="app-card" onclick="launchApp('cameraScreen', 'camera')">📷<span>Camera</span></div>
-        <div class="app-card" onclick="launchApp('galleryScreen', null)">🖼<span>Gallery</span></div>
-        <div class="app-card" onclick="launchApp('filesScreen', null)">📁<span>Vault Files</span></div>
-        <div class="app-card" onclick="launchApp('notesScreen', null)">📝<span>AES Notes</span></div>
-        <div class="app-card" onclick="launchApp('terminalScreen', null)">💻<span>Terminal</span></div>
-        <div class="app-card" onclick="launchApp('smsScreen', null)">📩<span>SMS</span></div>
-        <div class="app-card" onclick="launchApp('settingsScreen', null)">⚙<span>Settings</span></div>
-        <div class="app-card" onclick="launchApp('securityScreen', null)">🛡️<span>MASVS Audit</span></div>
-      </div>
-      <button onclick="lockDevice()">Lock Device</button>
-    </div>
-
-    <!-- SMS Screen -->
-    <div id="smsScreen" class="screen">
-      <h2>Encrypted SMS</h2>
-      <div id="smsThread" class="sms-thread">
-        <div class="security-card">
-          <p><b>Sender:</b> Alex <span id="smsVerifiedBadge" class="badge">Unverified</span></p>
-          <p><b>Message:</b> Build verified against MASVS v2.1.0.</p>
-        </div>
-      </div>
-      <div class="input-row">
-        <input type="text" id="smsInput" placeholder="Write encrypted reply..." onkeydown="if(event.key==='Enter') sendSmsReply()" />
-        <button onclick="sendSmsReply()">Send</button>
-      </div>
-      <button class="secondary-main" onclick="toggleSmsVerified()">Verify Key Fingerprint</button>
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <!-- Camera Screen (MASVS-PRIVACY-1 Permission Enforced) -->
-    <div id="cameraScreen" class="screen">
-      <h2>Camera</h2>
-      <div class="security-card">
-        <p><b>Permission Status:</b> Granted</p>
-        <p><b>EXIF / GPS Stripping:</b> Active (MASVS-PRIVACY-1)</p>
-      </div>
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <!-- Gallery Screen -->
-    <div id="galleryScreen" class="screen">
-      <h2>Encrypted Gallery</h2>
-      <div class="security-card">
-        <p>Container Storage: AES-GCM 256-bit</p>
-        <p>Screenshot Protection: Enabled</p>
-      </div>
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <!-- Files Screen -->
-    <div id="filesScreen" class="screen">
-      <h2>Vault Files</h2>
-      <div class="security-card">
-        <p><b>Sandbox Isolation:</b> Strict (No public folder exposure)</p>
-        <p><b>Encrypted Items:</b> 12</p>
-      </div>
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <!-- AES-GCM Encrypted Notes (MASVS-STORAGE-1 & MASVS-CRYPTO-1) -->
-    <div id="notesScreen" class="screen">
-      <h2>AES-256 Secure Notes</h2>
-      <p class="hint-text">Encrypted via Web Crypto PBKDF2 + AES-GCM before storage.</p>
-      <textarea id="noteEditor" rows="4" placeholder="Enter confidential note..."></textarea>
-      <button onclick="saveSecureNote()">Encrypt & Save (AES-GCM)</button>
-      <button class="secondary-main" onclick="inspectCiphertext()">Inspect Stored Ciphertext</button>
-      <pre id="cipherPreview" class="cipher-box hidden"></pre>
-      <p id="noteStatus" class="status-msg"></p>
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <!-- Hardened Terminal (MASVS-CODE-4 XSS-Safe DOM Rendering) -->
-    <div id="terminalScreen" class="screen">
-      <h2>Sandboxed Terminal</h2>
-      <div id="terminalOutput" class="terminal-box">
-        <div>SecureOS v3.0 Shell (type <b>help</b>)</div>
-      </div>
-      <div class="terminal-input-row">
-        <span>$</span>
-        <input type="text" id="terminalInput" placeholder="help, masvs, hash <text>, clear..." onkeydown="if(event.key==='Enter') runTerminalCmd()" />
-      </div>
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <!-- Settings Screen (MASVS-AUTH-3 Step-Up PIN Change & MASVS-PRIVACY-4 Wipe) -->
-    <div id="settingsScreen" class="screen">
-      <h2>Settings</h2>
-
-      <div class="setting-row">
-        <span>🌙 Dark / Light Mode</span>
-        <button class="inline-btn" onclick="toggleTheme()">Toggle</button>
-      </div>
-
-      <div class="security-card">
-        <label><b>🔑 Change PIN (Step-Up Auth Required)</b></label>
-        <div class="input-row">
-          <input type="password" id="currentPinVerify" maxlength="4" placeholder="Current PIN" />
-          <input type="password" id="newPinInput" maxlength="4" placeholder="New PIN" />
-        </div>
-        <button onclick="updateUserPin()">Update SHA-256 PIN</button>
-        <p id="pinChangeMsg" class="status-msg"></p>
-      </div>
-
-      <div class="security-card">
-        <h3>Data Control (MASVS-PRIVACY-4)</h3>
-        <button class="danger-btn" onclick="eraseAllUserData()">Erase All Local Vault Data</button>
-      </div>
-
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <!-- OWASP MASVS v2.1.0 Compliance Dashboard -->
-    <div id="securityScreen" class="screen">
-      <h2>MASVS v2.1.0 Dashboard</h2>
-
-      <div class="security-card">
-        <h3>Runtime Permissions (MASVS-PRIVACY-1)</h3>
-
-        <div class="setting-row">
-          <span>📷 Camera Access</span>
-          <label class="switch">
-            <input type="checkbox" id="permCamera" checked />
-            <span class="slider"></span>
-          </label>
-        </div>
-
-        <div class="setting-row">
-          <span>🎤 Microphone Access</span>
-          <label class="switch">
-            <input type="checkbox" id="permMic" />
-            <span class="slider"></span>
-          </label>
-        </div>
-
-        <div class="setting-row">
-          <span>📍 Location Access</span>
-          <label class="switch">
-            <input type="checkbox" id="permLocation" />
-            <span class="slider"></span>
-          </label>
-        </div>
-      </div>
-
-      <div class="security-card">
-        <h3>Control Verification Status</h3>
-        <ul class="masvs-list">
-          <li><b>MASVS-STORAGE-1:</b> AES-GCM Encrypted Vault</li>
-          <li><b>MASVS-CRYPTO-1:</b> Web Crypto PBKDF2 + SHA-256</li>
-          <li><b>MASVS-AUTH-2/3:</b> Rate-Limited PIN + Step-Up Auth</li>
-          <li><b>MASVS-NETWORK-1:</b> CSP & Security Headers</li>
-          <li><b>MASVS-PLATFORM-3:</b> Privacy Curtain & Redacted Alerts</li>
-          <li><b>MASVS-CODE-4:</b> Strict DOM Text Sanitization</li>
-          <li><b>MASVS-RESILIENCE-1:</b> Anti-Framing Integrity Check</li>
-          <li><b>MASVS-PRIVACY-4:</b> Duress & User Data Wipe</li>
-        </ul>
-      </div>
-
-      <button onclick="lockDevice()">Lock Session</button>
-      <button onclick="showScreen('homeScreen')">⬅ Back</button>
-    </div>
-
-    <!-- Duress Wipe Screen -->
-    <div id="wipeScreen" class="screen center-screen">
-      <h2>⚠ Emergency Wipe Executed</h2>
-      <p>Duress PIN accepted (MASVS-PRIVACY-4).</p>
-      <p>All cryptographic keys, hashes, and vault notes destroyed.</p>
-      <button onclick="resetDemo()">Reinitialize OS</button>
-    </div>
-  </div>
-
-  <script src="script.js"></script>
-</body>
-</html>
+      <p class="forgot-text">Default PIN: 1234 • Duress Wipe: 99
