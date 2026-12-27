@@ -1,0 +1,16 @@
+services:
+  secure-mobile-os-ui:
+    image: madhu58/secure-mobile-os-ui:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: secure-container
+    ports:
+      - "5000:80"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
