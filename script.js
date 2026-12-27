@@ -1,6 +1,13 @@
 const DEFAULT_PIN_HASH = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"; // SHA-256("1234")
 const DURESS_PIN_HASH = "888df25ae35772424a560c7152a1de794440e0ea5cfee62828333a456a506e05";  // SHA-256("9999")
 
+const HARDWARE_LIMITS = [
+  "1. Complexity of Fabrication and Integration",
+  "2. Scalability and Large Scale Deployment Challenges",
+  "3. Simulation and Accuracy and Compact Modeling Constraints",
+  "4. Precision Manufacturing and Process Control Requirements"
+];
+
 let currentPin = "";
 let batteryLevel = 86;
 let failedAttempts = 0;
@@ -41,7 +48,8 @@ function showScreen(screenId) {
 
 // MASVS-PRIVACY-1: Enforce runtime app permissions
 function launchApp(screenId, requiredPerm) {
-  if (requiredPerm === "camera" && !document.getElementById("permCamera").checked) {
+  const permToggle = document.getElementById("permCamera");
+  if (requiredPerm === "camera" && permToggle && !permToggle.checked) {
     alert("MASVS-PRIVACY-1: Camera permission is revoked in MASVS Dashboard.");
     return;
   }
@@ -70,6 +78,7 @@ function updateDots() {
 
 function startLockoutCountdown() {
   const message = document.getElementById("message");
+  if (!message) return;
   if (lockoutTimer) clearInterval(lockoutTimer);
   lockoutTimer = setInterval(() => {
     const remaining = Math.ceil((lockoutUntil - Date.now()) / 1000);
@@ -86,6 +95,7 @@ function startLockoutCountdown() {
 // MASVS-AUTH-2: Hashed PIN verification + brute-force lockout
 async function submitPin() {
   const message = document.getElementById("message");
+  if (!message) return;
 
   if (Date.now() < lockoutUntil) {
     const secs = Math.ceil((lockoutUntil - Date.now()) / 1000);
@@ -112,7 +122,8 @@ async function submitPin() {
     sessionPin = null;
     updateDots();
     localStorage.clear();
-    document.getElementById("noteEditor").value = "";
+    const editor = document.getElementById("noteEditor");
+    if (editor) editor.value = "";
     showScreen("wipeScreen");
   } else {
     failedAttempts++;
@@ -131,9 +142,13 @@ async function submitPin() {
 
 // MASVS-AUTH-3: Step-up authentication before changing PIN
 async function updateUserPin() {
-  const currentVerify = document.getElementById("currentPinVerify").value.trim();
-  const newPin = document.getElementById("newPinInput").value.trim();
+  const currentVerifyEl = document.getElementById("currentPinVerify");
+  const newPinEl = document.getElementById("newPinInput");
   const msg = document.getElementById("pinChangeMsg");
+  if (!currentVerifyEl || !newPinEl || !msg) return;
+
+  const currentVerify = currentVerifyEl.value.trim();
+  const newPin = newPinEl.value.trim();
 
   const currentHash = await sha256Hex(currentVerify);
   if (currentHash !== getStoredPinHash()) {
@@ -157,8 +172,8 @@ async function updateUserPin() {
 
   localStorage.setItem("secureOsPinHash", newHash);
   sessionPin = newPin;
-  document.getElementById("currentPinVerify").value = "";
-  document.getElementById("newPinInput").value = "";
+  currentVerifyEl.value = "";
+  newPinEl.value = "";
   msg.style.color = "#86efac";
   msg.textContent = "SHA-256 PIN hash updated.";
 }
@@ -182,8 +197,12 @@ async function deriveAesKey(passphrase, salt) {
 }
 
 async function saveSecureNote() {
-  const plaintext = document.getElementById("noteEditor").value;
+  const editor = document.getElementById("noteEditor");
   const status = document.getElementById("noteStatus");
+  const preview = document.getElementById("cipherPreview");
+  if (!editor || !status) return;
+
+  const plaintext = editor.value;
   const secret = sessionPin || "1234";
 
   const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -202,7 +221,7 @@ async function saveSecureNote() {
   };
 
   localStorage.setItem("secureNoteAesVault", JSON.stringify(payload));
-  document.getElementById("cipherPreview").classList.add("hidden");
+  if (preview) preview.classList.add("hidden");
   status.style.color = "#86efac";
   status.textContent = "Encrypted with AES-GCM (256-bit) & stored.";
 }
@@ -211,6 +230,8 @@ async function loadSecureNote() {
   const raw = localStorage.getItem("secureNoteAesVault");
   const editor = document.getElementById("noteEditor");
   const status = document.getElementById("noteStatus");
+  if (!editor || !status) return;
+
   if (!raw) {
     editor.value = "";
     status.textContent = "";
@@ -237,6 +258,7 @@ async function loadSecureNote() {
 function inspectCiphertext() {
   const raw = localStorage.getItem("secureNoteAesVault");
   const box = document.getElementById("cipherPreview");
+  if (!box) return;
   if (!raw) {
     box.textContent = "No encrypted note stored yet.";
     box.classList.remove("hidden");
@@ -249,13 +271,15 @@ function inspectCiphertext() {
 function eraseAllUserData() {
   localStorage.clear();
   sessionPin = null;
-  document.getElementById("noteEditor").value = "";
+  const editor = document.getElementById("noteEditor");
+  if (editor) editor.value = "";
   alert("MASVS-PRIVACY-4: All local vault data and custom PIN hashes erased.");
   lockDevice();
 }
 
 function startFaceUnlock() {
   const faceStatus = document.getElementById("faceStatus");
+  if (!faceStatus) return;
   faceStatus.textContent = "Verifying hardware enclave...";
   setTimeout(() => {
     faceStatus.textContent = "Biometric match confirmed";
@@ -274,10 +298,12 @@ function openSmsScreen() {
 // MASVS-CODE-4: Safe DOM node creation (prevents XSS)
 function sendSmsReply() {
   const input = document.getElementById("smsInput");
+  const thread = document.getElementById("smsThread");
+  if (!input || !thread) return;
+
   const text = input.value.trim();
   if (!text) return;
 
-  const thread = document.getElementById("smsThread");
   const card = document.createElement("div");
   card.className = "security-card";
 
@@ -300,6 +326,7 @@ function sendSmsReply() {
 
 function toggleSmsVerified() {
   const badge = document.getElementById("smsVerifiedBadge");
+  if (!badge) return;
   const isVerified = badge.classList.toggle("verified");
   badge.textContent = isVerified ? "Key Verified" : "Unverified";
 }
@@ -308,6 +335,8 @@ function toggleSmsVerified() {
 async function runTerminalCmd() {
   const input = document.getElementById("terminalInput");
   const output = document.getElementById("terminalOutput");
+  if (!input || !output) return;
+
   const raw = input.value.trim();
   if (!raw) return;
 
@@ -316,10 +345,13 @@ async function runTerminalCmd() {
 
   switch (cmd.toLowerCase()) {
     case "help":
-      response = "Commands: help, masvs, integrity, hash <text>, clear";
+      response = "Commands: help, masvs, limits, integrity, hash <text>, clear";
       break;
     case "masvs":
       response = "OWASP MASVS v2.1.0: STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE, RESILIENCE, PRIVACY";
+      break;
+    case "limits":
+      response = HARDWARE_LIMITS.join(" | ");
       break;
     case "integrity":
       response = verifyPlatformIntegrity()
@@ -349,27 +381,33 @@ async function runTerminalCmd() {
 }
 
 function togglePrivacyCurtain(show) {
-  document.getElementById("privacyCurtain").classList.toggle("hidden", !show);
+  const curtain = document.getElementById("privacyCurtain");
+  if (curtain) curtain.classList.toggle("hidden", !show);
 }
 
 function toggleFlashlight(state) {
-  document.getElementById("ccFlashlight").checked = state;
-  document.getElementById("flashlightOverlay").classList.toggle("hidden", !state);
+  const toggle = document.getElementById("ccFlashlight");
+  const overlay = document.getElementById("flashlightOverlay");
+  if (toggle) toggle.checked = state;
+  if (overlay) overlay.classList.toggle("hidden", !state);
 }
 
 function setBrightness(val) {
-  document.getElementById("brightnessVal").textContent = val + "%";
-  document.getElementById("phoneShell").style.filter = `brightness(${val}%)`;
+  const label = document.getElementById("brightnessVal");
+  const shell = document.getElementById("phoneShell");
+  if (label) label.textContent = val + "%";
+  if (shell) shell.style.filter = `brightness(${val}%)`;
 }
 
 function syncNetworkStatus() {
-  const wifi = document.getElementById("ccWifi").checked;
-  const airplane = document.getElementById("ccAirplane").checked;
+  const wifi = document.getElementById("ccWifi");
+  const airplane = document.getElementById("ccAirplane");
   const label = document.getElementById("networkStatus");
+  if (!label) return;
 
-  if (airplane) {
+  if (airplane && airplane.checked) {
     label.textContent = "✈ Airplane";
-  } else if (wifi) {
+  } else if (wifi && wifi.checked) {
     label.textContent = "📶 WiFi";
   } else {
     label.textContent = "🚫 Offline";
@@ -396,6 +434,7 @@ function toggleTheme() {
 
 function toggleNotifications(forceClose = null) {
   const panel = document.getElementById("notificationPanel");
+  if (!panel) return;
   if (forceClose === false) {
     panel.classList.add("hidden");
     return;
@@ -404,7 +443,8 @@ function toggleNotifications(forceClose = null) {
 }
 
 function toggleControlCenter() {
-  document.getElementById("controlCenter").classList.toggle("hidden");
+  const panel = document.getElementById("controlCenter");
+  if (panel) panel.classList.toggle("hidden");
 }
 
 function updateClock() {
@@ -412,17 +452,26 @@ function updateClock() {
   const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const date = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
 
-  document.getElementById("timeNow").textContent = time;
-  document.getElementById("lockClock").textContent = time;
-  document.getElementById("lockDate").textContent = date;
+  const timeNow = document.getElementById("timeNow");
+  const lockClock = document.getElementById("lockClock");
+  const lockDate = document.getElementById("lockDate");
+
+  if (timeNow) timeNow.textContent = time;
+  if (lockClock) lockClock.textContent = time;
+  if (lockDate) lockDate.textContent = date;
 }
 
 function updateBattery() {
   batteryLevel = batteryLevel <= 15 ? 100 : batteryLevel - 1;
-  document.getElementById("batteryText").textContent = batteryLevel + "%";
-  document.getElementById("batteryFill").style.width = batteryLevel + "%";
-  document.getElementById("batteryFill").style.background =
-    batteryLevel > 50 ? "#22c55e" : batteryLevel > 20 ? "#f59e0b" : "#ef4444";
+  const text = document.getElementById("batteryText");
+  const fill = document.getElementById("batteryFill");
+
+  if (text) text.textContent = batteryLevel + "%";
+  if (fill) {
+    fill.style.width = batteryLevel + "%";
+    fill.style.background =
+      batteryLevel > 50 ? "#22c55e" : batteryLevel > 20 ? "#f59e0b" : "#ef4444";
+  }
 }
 
 function bootSequence() {
@@ -432,9 +481,9 @@ function bootSequence() {
 
   const bootInterval = setInterval(() => {
     progress += 20;
-    bootBar.style.width = progress + "%";
+    if (bootBar) bootBar.style.width = progress + "%";
 
-    if (progress === 60) {
+    if (progress === 60 && statusText) {
       statusText.textContent = verifyPlatformIntegrity()
         ? "Platform integrity verified (MASVS-RESILIENCE-1)"
         : "Warning: Untrusted execution context";
@@ -447,6 +496,11 @@ function bootSequence() {
   }, 220);
 }
 
+function on(id, event, handler) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener(event, handler);
+}
+
 function bindEvents() {
   document.querySelectorAll("[data-nav]").forEach((el) => {
     el.addEventListener("click", () => showScreen(el.dataset.nav));
@@ -456,50 +510,62 @@ function bindEvents() {
     btn.addEventListener("click", () => pressPin(btn.dataset.pin));
   });
 
-  document.getElementById("btnResumePrivacy").addEventListener("click", () => togglePrivacyCurtain(false));
-  document.getElementById("btnFlashlightOff").addEventListener("click", () => toggleFlashlight(false));
-  document.getElementById("btnToggleAlerts").addEventListener("click", () => toggleNotifications());
-  document.getElementById("btnToggleControl").addEventListener("click", toggleControlCenter);
-  document.getElementById("btnToggleMask").addEventListener("click", () => togglePrivacyCurtain(true));
-  document.getElementById("btnCloseControl").addEventListener("click", toggleControlCenter);
-  document.getElementById("btnCloseAlerts").addEventListener("click", () => toggleNotifications(false));
-  document.getElementById("notifSms").addEventListener("click", openSmsScreen);
+  on("btnResumePrivacy", "click", () => togglePrivacyCurtain(false));
+  on("btnFlashlightOff", "click", () => toggleFlashlight(false));
+  on("btnToggleAlerts", "click", () => toggleNotifications());
+  on("btnToggleControl", "click", toggleControlCenter);
+  on("btnToggleMask", "click", () => togglePrivacyCurtain(true));
+  on("btnCloseControl", "click", toggleControlCenter);
+  on("btnCloseAlerts", "click", () => toggleNotifications(false));
+  on("notifSms", "click", openSmsScreen);
 
-  document.getElementById("ccWifi").addEventListener("change", syncNetworkStatus);
-  document.getElementById("ccAirplane").addEventListener("change", syncNetworkStatus);
-  document.getElementById("ccFlashlight").addEventListener("change", (e) => toggleFlashlight(e.target.checked));
-  document.getElementById("brightnessRange").addEventListener("input", (e) => setBrightness(e.target.value));
+  on("ccWifi", "change", syncNetworkStatus);
+  on("ccAirplane", "change", syncNetworkStatus);
+  on("ccFlashlight", "change", (e) => toggleFlashlight(e.target.checked));
+  on("brightnessRange", "input", (e) => setBrightness(e.target.value));
 
-  document.getElementById("btnGoBiometric").addEventListener("click", () => showScreen("faceUnlockScreen"));
-  document.getElementById("btnPinClear").addEventListener("click", clearPin);
-  document.getElementById("btnPinSubmit").addEventListener("click", submitPin);
-  document.getElementById("btnStartFace").addEventListener("click", startFaceUnlock);
+  on("btnGoBiometric", "click", () => showScreen("faceUnlockScreen"));
+  on("btnPinClear", "click", clearPin);
+  on("btnPinSubmit", "click", submitPin);
+  on("btnStartFace", "click", startFaceUnlock);
 
-  document.getElementById("appCamera").addEventListener("click", () => launchApp("cameraScreen", "camera"));
-  document.getElementById("btnLockDevice").addEventListener("click", lockDevice);
+  on("appCamera", "click", () => launchApp("cameraScreen", "camera"));
+  on("btnLockDevice", "click", lockDevice);
 
-  document.getElementById("btnSaveNote").addEventListener("click", saveSecureNote);
-  document.getElementById("btnInspectCipher").addEventListener("click", inspectCiphertext);
+  on("btnSaveNote", "click", saveSecureNote);
+  on("btnInspectCipher", "click", inspectCiphertext);
 
-  document.getElementById("btnVerifySms").addEventListener("click", toggleSmsVerified);
-  document.getElementById("btnSendSms").addEventListener("click", sendSmsReply);
-  document.getElementById("smsInput").addEventListener("keydown", (e) => {
+  on("btnVerifySms", "click", toggleSmsVerified);
+  on("btnSendSms", "click", sendSmsReply);
+  on("smsInput", "keydown", (e) => {
     if (e.key === "Enter") sendSmsReply();
   });
 
-  document.getElementById("btnRunCmd").addEventListener("click", runTerminalCmd);
-  document.getElementById("terminalInput").addEventListener("keydown", (e) => {
+  on("btnRunCmd", "click", runTerminalCmd);
+  on("terminalInput", "keydown", (e) => {
     if (e.key === "Enter") runTerminalCmd();
   });
 
-  document.getElementById("btnToggleTheme").addEventListener("click", toggleTheme);
-  document.getElementById("btnUpdatePin").addEventListener("click", updateUserPin);
-  document.getElementById("btnEraseData").addEventListener("click", eraseAllUserData);
-  document.getElementById("btnResetDemo").addEventListener("click", resetDemo);
+  on("btnToggleTheme", "click", toggleTheme);
+  on("btnUpdatePin", "click", updateUserPin);
+  on("btnEraseData", "click", eraseAllUserData);
+  on("btnResetDemo", "click", resetDemo);
 }
 
-bindEvents();
+try {
+  bindEvents();
+} catch (err) {
+  console.error("bindEvents error:", err);
+}
+
 updateClock();
 setInterval(updateClock, 1000);
 setInterval(updateBattery, 3000);
 bootSequence();
+
+setTimeout(() => {
+  const boot = document.getElementById("bootScreen");
+  if (boot && boot.classList.contains("active")) {
+    showScreen("lockScreen");
+  }
+}, 3500);
