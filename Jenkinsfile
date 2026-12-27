@@ -4,12 +4,25 @@ pipeline {
     environment {
         IMAGE_NAME = "madhu58/secure-mobile-os-ui:latest"
         CONTAINER_NAME = "secure-container"
+        HOST_PORT = "5000"
     }
 
     stages {
         stage('Check Docker') {
             steps {
                 bat 'docker version'
+            }
+        }
+
+        stage('Validate Files') {
+            steps {
+                bat '''
+                    if not exist index.html exit /b 1
+                    if not exist style.css exit /b 1
+                    if not exist script.js exit /b 1
+                    if not exist nginx.conf exit /b 1
+                    if not exist Dockerfile exit /b 1
+                '''
             }
         }
 
@@ -36,7 +49,13 @@ pipeline {
         stage('Run Container') {
             steps {
                 bat "docker rm -f %CONTAINER_NAME% || echo no container"
-                bat "docker run -d -p 5000:80 --restart unless-stopped --name %CONTAINER_NAME% %IMAGE_NAME%"
+                bat "docker run -d -p %HOST_PORT%:80 --restart unless-stopped --name %CONTAINER_NAME% %IMAGE_NAME%"
+            }
+        }
+
+        stage('Verify Health') {
+            steps {
+                bat "curl -sf http://localhost:%HOST_PORT%/health"
             }
         }
     }

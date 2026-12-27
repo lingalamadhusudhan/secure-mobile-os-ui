@@ -16,7 +16,7 @@
         <div class="boot-logo">🛡️</div>
         <h3>Privacy Screen Active</h3>
         <p>Screen contents masked against shoulder surfing.</p>
-        <button type="button" onclick="togglePrivacyCurtain(false)">Resume Session</button>
+        <button type="button" id="btnResumePrivacy">Resume Session</button>
       </div>
     </div>
 
@@ -24,7 +24,7 @@
     <div id="flashlightOverlay" class="flashlight-overlay hidden">
       <div class="flashlight-banner">
         <span>🔦 Flashlight Active</span>
-        <button type="button" onclick="toggleFlashlight(false)">Turn Off</button>
+        <button type="button" id="btnFlashlightOff">Turn Off</button>
       </div>
     </div>
 
@@ -52,9 +52,9 @@
 
     <!-- Top Quick Actions -->
     <div class="top-actions">
-      <button type="button" class="mini-btn" onclick="toggleNotifications()">🔔 Alerts</button>
-      <button type="button" class="mini-btn" onclick="toggleControlCenter()">🎛 Control</button>
-      <button type="button" class="mini-btn" onclick="togglePrivacyCurtain(true)">👁 Mask</button>
+      <button type="button" class="mini-btn" id="btnToggleAlerts">🔔 Alerts</button>
+      <button type="button" class="mini-btn" id="btnToggleControl">🎛 Control</button>
+      <button type="button" class="mini-btn" id="btnToggleMask">👁 Mask</button>
     </div>
 
     <!-- Control Center -->
@@ -64,7 +64,7 @@
       <div class="setting-row">
         <span>📶 WiFi</span>
         <label class="switch">
-          <input type="checkbox" id="ccWifi" checked onchange="syncNetworkStatus()" />
+          <input type="checkbox" id="ccWifi" checked />
           <span class="slider"></span>
         </label>
       </div>
@@ -72,7 +72,7 @@
       <div class="setting-row">
         <span>✈ Airplane Mode</span>
         <label class="switch">
-          <input type="checkbox" id="ccAirplane" onchange="syncNetworkStatus()" />
+          <input type="checkbox" id="ccAirplane" />
           <span class="slider"></span>
         </label>
       </div>
@@ -80,38 +80,38 @@
       <div class="setting-row">
         <span>🔦 Flashlight</span>
         <label class="switch">
-          <input type="checkbox" id="ccFlashlight" onchange="toggleFlashlight(this.checked)" />
+          <input type="checkbox" id="ccFlashlight" />
           <span class="slider"></span>
         </label>
       </div>
 
       <div class="slider-box">
         <label for="brightnessRange">☀ Brightness: <span id="brightnessVal">100%</span></label>
-        <input id="brightnessRange" type="range" min="40" max="120" value="100" oninput="setBrightness(this.value)" />
+        <input id="brightnessRange" type="range" min="40" max="120" value="100" />
       </div>
 
-      <button type="button" onclick="toggleControlCenter()">Close</button>
+      <button type="button" id="btnCloseControl">Close</button>
     </div>
 
     <!-- Notification Center (MASVS-PLATFORM-3 Redacted Lock Screen Alerts) -->
     <div id="notificationPanel" class="panel hidden">
       <h3>Notification Center</h3>
-      <div class="notification" onclick="openSmsScreen()">
+      <div class="notification" id="notifSms">
         📩 Encrypted message (content hidden until unlocked)
       </div>
       <div class="notification">🛡️ MASVS v2.1.0 baseline checks active</div>
-      <button type="button" onclick="toggleNotifications()">Close</button>
+      <button type="button" id="btnCloseAlerts">Close</button>
     </div>
 
     <!-- Lock Screen (MASVS-AUTH-2 Rate-Limited PIN + SHA-256) -->
     <div id="lockScreen" class="screen center-screen">
       <div class="lock-icon">🔒</div>
       <h1>Secure OS</h1>
-      <p id="lockDate">Tuesday, 8 December</p>
+      <p id="lockDate">Sunday, 27 December</p>
       <h2 id="lockClock">09:41</h2>
 
       <div class="unlock-options">
-        <button type="button" onclick="showScreen('faceUnlockScreen')">🙂 Biometric Unlock</button>
+        <button type="button" id="btnGoBiometric">🙂 Biometric Unlock</button>
       </div>
 
       <div class="pin-dots">
@@ -121,19 +121,104 @@
         <span class="dot" id="dot4"></span>
       </div>
 
-      <div class="keypad">
-        <button type="button" onclick="pressPin('1')">1</button>
-        <button type="button" onclick="pressPin('2')">2</button>
-        <button type="button" onclick="pressPin('3')">3</button>
-        <button type="button" onclick="pressPin('4')">4</button>
-        <button type="button" onclick="pressPin('5')">5</button>
-        <button type="button" onclick="pressPin('6')">6</button>
-        <button type="button" onclick="pressPin('7')">7</button>
-        <button type="button" onclick="pressPin('8')">8</button>
-        <button type="button" onclick="pressPin('9')">9</button>
-        <button type="button" onclick="clearPin()">⌫</button>
-        <button type="button" onclick="pressPin('0')">0</button>
-        <button type="button" onclick="submitPin()">✓</button>
+      <div class="keypad" id="pinKeypad">
+        <button type="button" data-pin="1">1</button>
+        <button type="button" data-pin="2">2</button>
+        <button type="button" data-pin="3">3</button>
+        <button type="button" data-pin="4">4</button>
+        <button type="button" data-pin="5">5</button>
+        <button type="button" data-pin="6">6</button>
+        <button type="button" data-pin="7">7</button>
+        <button type="button" data-pin="8">8</button>
+        <button type="button" data-pin="9">9</button>
+        <button type="button" id="btnPinClear">⌫</button>
+        <button type="button" data-pin="0">0</button>
+        <button type="button" id="btnPinSubmit">✓</button>
       </div>
 
-      <p class="forgot-text">Default PIN: 1234 • Duress Wipe: 99
+      <p id="message"></p>
+      <p class="forgot-text">Default PIN: 1234 • Duress Wipe: 9999</p>
+    </div>
+
+    <!-- Biometric / Face Unlock Screen -->
+    <div id="faceUnlockScreen" class="screen center-screen">
+      <h2>Biometric Unlock</h2>
+      <div class="face-ring">
+        <span class="face-icon">🙂</span>
+      </div>
+      <p id="faceStatus">Ready for local biometric check</p>
+      <button type="button" id="btnStartFace">Verify Biometrics</button>
+      <button type="button" class="secondary-main" data-nav="lockScreen">Back to PIN</button>
+    </div>
+
+    <!-- Home Screen -->
+    <div id="homeScreen" class="screen">
+      <h2>Secure Home</h2>
+      <p class="hint-text">MASVS v2.1.0 hardened environment active.</p>
+
+      <div class="app-grid">
+        <div class="app-card" data-nav="notesScreen">
+          📝<span>Vault Notes</span>
+        </div>
+        <div class="app-card" data-nav="smsScreen">
+          💬<span>Encrypted SMS</span>
+        </div>
+        <div class="app-card" data-nav="terminalScreen">
+          ⌨️<span>Sec Terminal</span>
+        </div>
+        <div class="app-card" id="appCamera">
+          📷<span>Camera</span>
+        </div>
+        <div class="app-card" data-nav="masvsScreen">
+          🛡️<span>MASVS Audit</span>
+        </div>
+        <div class="app-card" data-nav="settingsScreen">
+          ⚙️<span>Settings</span>
+        </div>
+      </div>
+
+      <button type="button" class="secondary-main" id="btnLockDevice">Lock Device</button>
+    </div>
+
+    <!-- Encrypted Notes Vault (MASVS-CRYPTO-1 & 2) -->
+    <div id="notesScreen" class="screen">
+      <h2>Vault Notes</h2>
+      <p class="hint-text">AES-GCM 256-bit encrypted via PBKDF2 (100k iterations).</p>
+      <textarea id="noteEditor" rows="7" placeholder="Write a confidential note..."></textarea>
+      <button type="button" id="btnSaveNote">Encrypt &amp; Save Note</button>
+      <button type="button" class="secondary-main" id="btnInspectCipher">Inspect Ciphertext</button>
+      <p id="noteStatus" class="status-msg"></p>
+      <div id="cipherPreview" class="cipher-box hidden"></div>
+      <button type="button" class="secondary-main" data-nav="homeScreen">Home</button>
+    </div>
+
+    <!-- Encrypted SMS (MASVS-CODE-4 Safe DOM) -->
+    <div id="smsScreen" class="screen">
+      <div class="setting-row">
+        <span><strong>SecOps Channel</strong><span id="smsVerifiedBadge" class="badge">Unverified</span></span>
+        <button type="button" class="inline-btn" id="btnVerifySms">Toggle Verify</button>
+      </div>
+
+      <div id="smsThread">
+        <div class="security-card">
+          <p><b>System:</b> End-to-end session established.</p>
+          <p><small>AES-GCM Sealed • Baseline</small></p>
+        </div>
+      </div>
+
+      <div class="input-row">
+        <input type="text" id="smsInput" placeholder="Send encrypted message..." autocomplete="off" />
+        <button type="button" id="btnSendSms">Send</button>
+      </div>
+
+      <button type="button" class="secondary-main" data-nav="homeScreen">Home</button>
+    </div>
+
+    <!-- Security Terminal (MASVS-CODE-4) -->
+    <div id="terminalScreen" class="screen">
+      <h2>Security Terminal</h2>
+      <div id="terminalOutput" class="terminal-box">
+        <div>Secure OS Shell v2.1.0</div>
+        <div>Type "help" for available commands.</div>
+      </div>
+      <div class="

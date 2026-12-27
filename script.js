@@ -5,13 +5,14 @@ let currentPin = "";
 let batteryLevel = 86;
 let failedAttempts = 0;
 let lockoutUntil = 0;
+let lockoutTimer = null;
 let sessionPin = null;
 
 async function sha256Hex(text) {
   const data = new TextEncoder().encode(text);
   const hashBuffer = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(hashBuffer))
-    .map(b => b.toString(16).padStart(2, "0"))
+    .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
 
@@ -27,10 +28,11 @@ function verifyPlatformIntegrity() {
 }
 
 function showScreen(screenId) {
-  document.querySelectorAll(".screen").forEach(screen => {
+  document.querySelectorAll(".screen").forEach((screen) => {
     screen.classList.remove("active");
   });
-  document.getElementById(screenId).classList.add("active");
+  const target = document.getElementById(screenId);
+  if (target) target.classList.add("active");
 
   if (screenId === "notesScreen") {
     loadSecureNote();
@@ -62,8 +64,23 @@ function clearPin() {
 function updateDots() {
   for (let i = 1; i <= 4; i++) {
     const dot = document.getElementById(`dot${i}`);
-    dot.classList.toggle("filled", i <= currentPin.length);
+    if (dot) dot.classList.toggle("filled", i <= currentPin.length);
   }
+}
+
+function startLockoutCountdown() {
+  const message = document.getElementById("message");
+  if (lockoutTimer) clearInterval(lockoutTimer);
+  lockoutTimer = setInterval(() => {
+    const remaining = Math.ceil((lockoutUntil - Date.now()) / 1000);
+    if (remaining <= 0) {
+      clearInterval(lockoutTimer);
+      lockoutTimer = null;
+      message.textContent = "";
+    } else {
+      message.textContent = `Locked out for ${remaining}s (MASVS-AUTH-2)`;
+    }
+  }, 500);
 }
 
 // MASVS-AUTH-2: Hashed PIN verification + brute-force lockout
@@ -89,7 +106,7 @@ async function submitPin() {
       updateDots();
       message.textContent = "";
       showScreen("homeScreen");
-    }, 450);
+    }, 350);
   } else if (enteredHash === DURESS_PIN_HASH) {
     currentPin = "";
     sessionPin = null;
@@ -105,6 +122,7 @@ async function submitPin() {
       lockoutUntil = Date.now() + 15000;
       failedAttempts = 0;
       message.textContent = "Too many attempts. Locked for 15 seconds.";
+      startLockoutCountdown();
     } else {
       message.textContent = `Invalid PIN (${3 - failedAttempts} attempts left)`;
     }
@@ -185,36 +203,45 @@ async function saveSecureNote() {
 
   localStorage.setItem("secureNoteAesVault", JSON.stringify(payload));
   document.getElementById("cipherPreview").classList.add("hidden");
+  status.style.color = "#86efac";
   status.textContent = "Encrypted with AES-GCM (256-bit) & stored.";
 }
 
 async function loadSecureNote() {
   const raw = localStorage.getItem("secureNoteAesVault");
   const editor = document.getElementById("noteEditor");
+  const status = document.getElementById("noteStatus");
   if (!raw) {
     editor.value = "";
+    status.textContent = "";
     return;
   }
 
   try {
     const payload = JSON.parse(raw);
-    const salt = Uint8Array.from(atob(payload.salt), c => c.charCodeAt(0));
-    const iv = Uint8Array.from(atob(payload.iv), c => c.charCodeAt(0));
-    const ciphertext = Uint8Array.from(atob(payload.ciphertext), c => c.charCodeAt(0));
+    const salt = Uint8Array.from(atob(payload.salt), (c) => c.charCodeAt(0));
+    const iv = Uint8Array.from(atob(payload.iv), (c) => c.charCodeAt(0));
+    const ciphertext = Uint8Array.from(atob(payload.ciphertext), (c) => c.charCodeAt(0));
     const key = await deriveAesKey(sessionPin || "1234", salt);
 
     const plainBuffer = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext);
     editor.value = new TextDecoder().decode(plainBuffer);
+    status.textContent = "";
   } catch {
     editor.value = "";
-    document.getElementById("noteStatus").textContent = "Unable to decrypt with current session key.";
+    status.style.color = "#fecaca";
+    status.textContent = "Unable to decrypt with current session key.";
   }
 }
 
 function inspectCiphertext() {
   const raw = localStorage.getItem("secureNoteAesVault");
   const box = document.getElementById("cipherPreview");
-  if (!raw) return;
+  if (!raw) {
+    box.textContent = "No encrypted note stored yet.";
+    box.classList.remove("hidden");
+    return;
+  }
   box.textContent = raw;
   box.classList.toggle("hidden");
 }
@@ -420,6 +447,58 @@ function bootSequence() {
   }, 220);
 }
 
+function bindEvents() {
+  document.querySelectorAll("[data-nav]").forEach((el) => {
+    el.addEventListener("click", () => showScreen(el.dataset.nav));
+  });
+
+  document.querySelectorAll("[data-pin]").forEach((btn) => {
+    btn.addEventListener("click", () => pressPin(btn.dataset.pin));
+  });
+
+  document.getElementById("btnResumePrivacy").addEventListener("click", () => togglePrivacyCurtain(false));
+  document.getElementById("btnFlashlightOff").addEventListener("click", () => toggleFlashlight(false));
+  document.getElementById("btnToggleAlerts").addEventListener("click", () => toggleNotifications());
+  document.getElementById("btnToggleControl").addEventListener("click", toggleControlCenter);
+  document.getElementById("btnToggleMask").addEventListener("click", () => togglePrivacyCurtain(true));
+  document.getElementById("btnCloseControl").addEventListener("click", toggleControlCenter);
+  document.getElementById("btnCloseAlerts").addEventListener("click", () => toggleNotifications(false));
+  document.getElementById("notifSms").addEventListener("click", openSmsScreen);
+
+  document.getElementById("ccWifi").addEventListener("change", syncNetworkStatus);
+  document.getElementById("ccAirplane").addEventListener("change", syncNetworkStatus);
+  document.getElementById("ccFlashlight").addEventListener("change", (e) => toggleFlashlight(e.target.checked));
+  document.getElementById("brightnessRange").addEventListener("input", (e) => setBrightness(e.target.value));
+
+  document.getElementById("btnGoBiometric").addEventListener("click", () => showScreen("faceUnlockScreen"));
+  document.getElementById("btnPinClear").addEventListener("click", clearPin);
+  document.getElementById("btnPinSubmit").addEventListener("click", submitPin);
+  document.getElementById("btnStartFace").addEventListener("click", startFaceUnlock);
+
+  document.getElementById("appCamera").addEventListener("click", () => launchApp("cameraScreen", "camera"));
+  document.getElementById("btnLockDevice").addEventListener("click", lockDevice);
+
+  document.getElementById("btnSaveNote").addEventListener("click", saveSecureNote);
+  document.getElementById("btnInspectCipher").addEventListener("click", inspectCiphertext);
+
+  document.getElementById("btnVerifySms").addEventListener("click", toggleSmsVerified);
+  document.getElementById("btnSendSms").addEventListener("click", sendSmsReply);
+  document.getElementById("smsInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") sendSmsReply();
+  });
+
+  document.getElementById("btnRunCmd").addEventListener("click", runTerminalCmd);
+  document.getElementById("terminalInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") runTerminalCmd();
+  });
+
+  document.getElementById("btnToggleTheme").addEventListener("click", toggleTheme);
+  document.getElementById("btnUpdatePin").addEventListener("click", updateUserPin);
+  document.getElementById("btnEraseData").addEventListener("click", eraseAllUserData);
+  document.getElementById("btnResetDemo").addEventListener("click", resetDemo);
+}
+
+bindEvents();
 updateClock();
 setInterval(updateClock, 1000);
 setInterval(updateBattery, 3000);
